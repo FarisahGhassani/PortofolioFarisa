@@ -1,0 +1,186 @@
+---
+// Jendela "About Me": foto dalam bingkai jadul + cerita singkat tentang Farisa.
+// Isinya cerita (kenapa IT, sedang cari apa, cara kerja, motto), bukan daftar tools,
+// karena keahlian & perjalanan sudah punya jendela sendiri (Specializations, Journey).
+// (Kartu ID ada di lanyard meja, bukan di dalam komputer.)
+// Dibuka dari: ikon desktop atau menu.
+import { Image } from 'astro:assets';
+import { profile } from '../../data/profile';
+import OsWindow from '../desktop/OsWindow.astro';
+---
+
+<OsWindow id="about" title="About Me" icon="about" width="50rem" height="42rem">
+  <div class="about">
+    <!-- Foto dalam bingkai tenggelam ala komputer lama -->
+    <div class="about__side">
+      <figure class="about__photo-frame os-sunken">
+        <Image src={profile.photo} alt={`Photo of ${profile.fullName}`} class="about__photo profile-photo-bg" width={320} height={320} />
+        <figcaption>me.jpg</figcaption>
+      </figure>
+      <p class="about__status">
+        <span class="about__status-dot" aria-hidden="true"></span>
+        {profile.availability}
+      </p>
+      <p class="about__location">Location: {profile.location}</p>
+    </div>
+
+    <div>
+      <p class="about__hello">Hello, I'm</p>
+      <h3 class="about__name">{profile.fullName}</h3>
+      <p class="about__tagline">{profile.tagline}</p>
+
+      <section class="about__section">
+        <h4 class="about__label">Why IT</h4>
+        <p>{profile.whyIT}</p>
+      </section>
+
+      <section class="about__section">
+        <h4 class="about__label">What I'm looking for</h4>
+        <p>{profile.lookingFor}</p>
+      </section>
+
+      <section class="about__section">
+        <h4 class="about__label">How I work</h4>
+        <p>{profile.howIWork}</p>
+      </section>
+
+      <!-- Motto: kotak sorotan supaya beda dari teks lain -->
+      <blockquote class="about__motto">
+        <p class="about__motto-title">{profile.motto}</p>
+        <p>{profile.mottoLine}</p>
+      </blockquote>
+
+      <section class="about__section">
+        <h4 class="about__label">Outside work</h4>
+        <p>{profile.outsideWork}</p>
+      </section>
+
+      <div class="about__actions">
+        <button type="button" class="os-raised os-button" data-action="open-resume">View resume</button>
+        <button type="button" class="os-raised os-button" data-open-window="specializations">My skills</button>
+        <button type="button" class="os-raised os-button" data-open-window="journey">My journey</button>
+        <button type="button" class="os-raised os-button" data-open-window="contact">Say hello</button>
+      </div>
+    </div>
+  </div>
+</OsWindow>
+
+<style>
+  .about {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .about__side {
+    position: sticky;
+    top: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .about__photo-frame {
+    padding: 0.3rem;
+    text-align: center;
+  }
+
+  .about__photo {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  .about__photo-frame figcaption {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+  }
+
+  /* Status "siap kerja" dengan titik hijau */
+  .about__status {
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid #9fd6a8;
+    background: #eaf7ec;
+    color: #1f6b2b;
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+
+  .about__status-dot {
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-top: 0.3rem;
+    border-radius: 50%;
+    background: #2f9a3c;
+    box-shadow: 0 0 0 3px rgb(47 154 60 / 0.2);
+  }
+
+  .about__location {
+    color: #555555;
+    font-size: 0.8rem;
+  }
+
+  .about__hello {
+    color: var(--os-green);
+  }
+
+  .about__name {
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .about__tagline {
+    margin-bottom: 0.5rem;
+    color: var(--os-blue);
+  }
+
+  .about__section {
+    margin-top: 1rem;
+  }
+
+  .about__label {
+    margin-bottom: 0.2rem;
+    color: var(--os-green);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .about__motto {
+    margin-top: 1.1rem;
+    padding: 0.75rem 0.9rem;
+    border-left: 4px solid var(--os-blue);
+    background: linear-gradient(90deg, #e8effc, #f4fbf8);
+  }
+
+  .about__motto-title {
+    margin-bottom: 0.15rem;
+    color: var(--os-blue);
+    font-size: 1.35rem;
+    font-weight: 600;
+  }
+
+  .about__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  @media (max-width: 767px) {
+    .about {
+      grid-template-columns: 1fr;
+    }
+
+    .about__side {
+      position: static;
+      width: 11rem;
+      margin-inline: auto;
+    }
+  }
+</style>

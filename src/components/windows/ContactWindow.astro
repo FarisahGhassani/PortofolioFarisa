@@ -1,0 +1,38 @@
+---
+// Jendela "Contact" — email (bisa disalin) dan link sosial media.
+// Dibuka dari: ikon desktop, start menu, atau telepon di meja.
+import { profile } from '../../data/profile';
+import OsWindow from '../desktop/OsWindow.astro';
+---
+
+<OsWindow id="contact" title="Contact" icon="contact" width="30rem">
+  <p class="mb-1 text-xl font-semibold">Let's talk!</p>
+  <p class="mb-5">Feel free to reach out for opportunities or a quick chat.</p>
+
+  <section class="os-group mb-6">
+    <h3 class="os-group__title">E-mail</h3>
+    <div class="flex flex-wrap items-center gap-2">
+      <a class="os-sunken px-2 py-0.5" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <button type="button" class="os-raised os-button" data-copy-text={profile.email}>Copy</button>
+    </div>
+  </section>
+
+  <section class="os-group">
+    <h3 class="os-group__title">Find me online</h3>
+    <ul class="flex flex-wrap gap-2">
+      {profile.socials.map((social) => (
+        <li>
+          <a class="os-raised os-button" href={social.url} target="_blank" rel="noopener">{social.label} ↗</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <a class="os-raised os-button mt-6" href={profile.resumeUrl} download>Download CV</a>
+</OsWindow>
+
+<style>
+  .os-group__title {
+    background: var(--os-field);
+  }
+</style>

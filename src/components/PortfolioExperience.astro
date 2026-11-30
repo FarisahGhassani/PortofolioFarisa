@@ -1,0 +1,141 @@
+---
+// PortfolioExperience = seluruh pengalaman interaktif dalam satu komponen:
+// intro → scene meja → layar komputer CRT (desktop + jendela),
+// plus overlay yang muncul di atas meja: lembar CV (printer) & kartu ID 3D (lanyard).
+// Dipakai oleh halaman / dan /projects/[slug].
+import ComputerScreen from './desktop/ComputerScreen.astro';
+import IntroBoot from './intro/IntroBoot.astro';
+import IdCardViewer from './overlays/IdCardViewer.astro';
+import ResumePrintout from './overlays/ResumePrintout.astro';
+import DeskScene from './scene/DeskScene.astro';
+
+interface Props {
+  /** Project yang langsung dibuka saat halaman dimuat, contoh "cashier-app" */
+  initialProjectSlug?: string;
+}
+
+const { initialProjectSlug = '' } = Astro.props;
+---
+
+<div data-experience data-initial-project={initialProjectSlug}>
+  <IntroBoot />
+
+  <a href="/quick" class="gem gem--blue quick-view-link">Quick view</a>
+
+  <!-- Tombol keluar yang selalu terlihat selama berada di dalam komputer -->
+  <button type="button" class="back-to-desk" data-action="exit-computer">← Back to desk</button>
+
+  <DeskScene />
+  <ComputerScreen />
+  <ResumePrintout />
+  <IdCardViewer />
+</div>
+
+<script>
+  import { startExperience } from '../scripts/main';
+
+  startExperience();
+</script>
+
+<style>
+  /*
+    Jalan pintas untuk rekruter: tombol gaya START yang melompat kecil sesekali.
+    Sebelum zoom: di tengah, tepat di atas monitor (atas monitor = 17% tinggi gambar meja).
+    Saat zoom / di dalam komputer: pindah ke pojok kanan atas dan mengecil.
+  */
+  .quick-view-link {
+    --stage-height: max(100dvh, calc(100vw * 941 / 1672));
+    position: fixed;
+    top: max(1rem, calc(50dvh - var(--stage-height) * 0.33 - 4.6rem));
+    right: 50%;
+    z-index: 30;
+    transform: translateX(50%);
+    transition: right 0.4s ease, top 0.4s ease, transform 0.4s ease, translate 0.1s ease, filter 0.1s ease;
+    animation: quick-view-hop 3s ease-in-out 2s infinite;
+  }
+
+  .quick-view-link:hover,
+  .quick-view-link:focus-visible {
+    animation: none;
+  }
+
+  @keyframes quick-view-hop {
+    0%,
+    76%,
+    100% {
+      translate: 0 0;
+    }
+
+    82%,
+    94% {
+      translate: 0 -0.45rem;
+    }
+
+    88% {
+      translate: 0 0;
+    }
+  }
+
+  :global(:is(.is-zooming, .is-inside-computer)) .quick-view-link {
+    --step: 4px;
+    top: 1rem;
+    right: 1rem;
+    min-width: 0;
+    padding: 0.55rem 1.1rem 0.6rem;
+    font-size: 0.8rem;
+    transform: none;
+    animation: none;
+  }
+
+  @media (max-width: 767px) {
+    .quick-view-link {
+      --step: 5px;
+      padding: 0.65rem 1.2rem 0.75rem;
+      font-size: 0.95rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quick-view-link {
+      animation: none;
+    }
+  }
+
+  /* Tombol kembali ke meja: di pojok kiri atas, di luar layar monitor */
+  .back-to-desk {
+    position: fixed;
+    top: 1rem;
+    left: 0.75rem;
+    z-index: 45;
+    display: none;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1e2235;
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
+  }
+
+  :global(.is-inside-computer) .back-to-desk {
+    display: block;
+  }
+
+  .back-to-desk:hover,
+  .back-to-desk:focus-visible {
+    background: #1e2235;
+    color: #ffffff;
+    outline: none;
+  }
+
+  /*
+    Tidak ada ruang di samping monitor: kedua tombol ini akan menutupi jendela.
+    Di tahap desktop, "Back to desk" di taskbar dan "Quick View" di Start menu yang dipakai.
+  */
+  :global(.is-inside-computer[data-computer-stage="desktop"]:not(.has-monitor-side-room)) .quick-view-link,
+  :global(.is-inside-computer[data-computer-stage="desktop"]:not(.has-monitor-side-room)) .back-to-desk {
+    display: none;
+  }
+</style>

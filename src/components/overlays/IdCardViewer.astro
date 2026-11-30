@@ -1,0 +1,211 @@
+---
+// IdCardViewer = kartu ID versi besar dalam 3D, muncul setelah lanyard di meja diklik.
+//   depan    → kartu ID (komponen IdCard: foto, nama, status)
+//   belakang → info yang TIDAK ada di depan: kampus, posisi incaran, kontak
+// Kartu miring mengikuti mouse & bisa dibalik. Logika ada di src/scripts/id-card-viewer.ts.
+import { journey } from '../../data/journey';
+import { profile } from '../../data/profile';
+import IdCard from '../shared/IdCard.astro';
+
+const university = journey.find((item) => item.type === 'education')?.place;
+---
+
+<div class="id-viewer" data-overlay="id-card" role="dialog" aria-modal="true" aria-label={`${profile.fullName} ID card`} data-lenis-prevent hidden>
+  <div class="id-viewer__panel" data-overlay-panel>
+    <div class="id-viewer__stage">
+      <div class="id-viewer__card" data-id-card-3d>
+        <!-- Sisi depan -->
+        <div class="id-viewer__face">
+          <IdCard class="id-viewer__id-card" />
+        </div>
+
+        <!-- Sisi belakang -->
+        <div class="id-viewer__face id-viewer__face--back">
+          <p class="id-viewer__back-title">✦ About the holder</p>
+
+          {university && (
+            <div class="id-viewer__back-item">
+              <p class="id-viewer__back-label">Studied at</p>
+              <p>{university}</p>
+            </div>
+          )}
+
+          <div class="id-viewer__back-item">
+            <p class="id-viewer__back-label">Open to</p>
+            <ul class="id-viewer__chips">
+              {profile.targetRoles.map((role) => <li>{role}</li>)}
+            </ul>
+          </div>
+
+          <dl class="id-viewer__back-list">
+            <dt>Based in</dt>
+            <dd>{profile.location}</dd>
+            <dt>Email</dt>
+            <dd>{profile.email}</dd>
+          </dl>
+          <p class="id-viewer__back-note">If found, please return to the owner's desk.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="id-viewer__actions">
+      <button type="button" class="id-viewer__button" data-flip-card>Flip card ↻</button>
+      <button type="button" class="id-viewer__button id-viewer__button--ghost" data-overlay-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .id-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: radial-gradient(ellipse at center, rgb(60 20 80 / 0.55), rgb(10 5 20 / 0.8));
+    backdrop-filter: blur(3px);
+  }
+
+  .id-viewer__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  /* Ruang 3D */
+  .id-viewer__stage {
+    perspective: 1200px;
+  }
+
+  .id-viewer__card {
+    position: relative;
+    width: min(20rem, 72vw);
+    transform-style: preserve-3d;
+  }
+
+  .id-viewer__face {
+    backface-visibility: hidden;
+  }
+
+  .id-viewer__face--back {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.3rem 1.25rem;
+    border-radius: 1.2rem;
+    background: linear-gradient(160deg, #ffffff 0%, #f6ecff 100%);
+    color: #2a1640;
+    font-family: var(--font-sans);
+    transform: rotateY(180deg);
+    box-shadow: 0 1rem 2.5rem rgb(40 20 60 / 0.4);
+  }
+
+  .id-viewer__back-title {
+    color: #b04fd6;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .id-viewer__back-item {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .id-viewer__back-label {
+    margin-bottom: 0.15rem;
+    color: #7b6a8c;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .id-viewer__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .id-viewer__chips li {
+    padding: 0.1rem 0.55rem;
+    border: 1px solid #e0c8f4;
+    border-radius: 999px;
+    background: #f6ecff;
+    color: #6b2fa8;
+    font-size: 0.75rem;
+  }
+
+  .id-viewer__back-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.2rem 0.75rem;
+    margin-top: 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  .id-viewer__back-list dt {
+    color: #7b6a8c;
+  }
+
+  .id-viewer__back-list dd {
+    word-break: break-all;
+  }
+
+  .id-viewer__back-note {
+    margin-top: auto;
+    color: #7b6a8c;
+    font-size: 0.7rem;
+    font-style: italic;
+  }
+
+  /* HP: kartu lebih sempit, jadi teks belakang dikecilkan supaya tetap muat */
+  @media (max-width: 767px) {
+    .id-viewer__face--back {
+      gap: 0.2rem;
+      padding: 1.1rem 1rem;
+    }
+
+    .id-viewer__back-item,
+    .id-viewer__back-list {
+      font-size: 0.74rem;
+    }
+
+    .id-viewer__chips li {
+      font-size: 0.66rem;
+    }
+  }
+
+  .id-viewer__actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .id-viewer__button {
+    padding: 0.6rem 1.3rem;
+    border-radius: 999px;
+    background: linear-gradient(120deg, #f06bd2, #9b4dff);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.3);
+  }
+
+  .id-viewer__button--ghost {
+    background: #ffffff;
+    color: #2a1640;
+  }
+
+  .id-viewer__button:hover,
+  .id-viewer__button:focus-visible {
+    filter: brightness(1.1);
+    outline: none;
+  }
+</style>

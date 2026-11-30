@@ -1,0 +1,76 @@
+---
+// ShortcutLink = satu shortcut (ikon desktop atau item start menu).
+//   aksi "window" → <button data-open-window>  (buka jendela)
+//   aksi "action" → <button data-action>       (misalnya buka lembar CV)
+//   aksi "link"   → <a href>                   (pindah halaman)
+import type { DesktopShortcut } from '../../data/types';
+import AppIcon from './AppIcon.astro';
+
+interface Props {
+  shortcut: DesktopShortcut;
+  /** "desktop" = ikon besar dengan label di bawah, "menu" = baris di start menu */
+  variant: 'desktop' | 'menu';
+}
+
+const { shortcut, variant } = Astro.props;
+const { action } = shortcut;
+// Ikon pixel 16 × 16 dibesarkan kelipatan pas (5× / 2×) supaya tetap tajam
+const iconSize = variant === 'desktop' ? 80 : 32;
+const className = variant === 'desktop' ? 'desktop-icon' : 'start-menu-item';
+const labelClass = variant === 'desktop' ? 'desktop-icon__label' : '';
+
+const buttonAttributes =
+  action.kind === 'window' ? { 'data-open-window': action.windowId } : action.kind === 'action' ? { 'data-action': action.actionName } : {};
+---
+
+{action.kind === 'link' ? (
+  <a class={className} href={action.href}>
+    <AppIcon name={shortcut.icon} size={iconSize} />
+    <span class={labelClass}>{shortcut.label}</span>
+  </a>
+) : (
+  <button type="button" class={className} {...buttonAttributes}>
+    <AppIcon name={shortcut.icon} size={iconSize} />
+    <span class={labelClass}>{shortcut.label}</span>
+  </button>
+)}
+
+<style>
+  .desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.35rem;
+    text-align: center;
+    outline: none;
+  }
+
+  /* HP: 3 kolom sempit, ikon 4× supaya tetap tajam */
+  @media (max-width: 767px) {
+    .desktop-icon :global(.app-icon) {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  .start-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.3rem 0.6rem;
+    color: var(--os-text);
+    font-family: var(--os-font);
+    font-size: 0.95rem;
+    text-align: left;
+    outline: none;
+  }
+
+  .start-menu-item:hover,
+  .start-menu-item:focus-visible {
+    background: var(--os-select);
+    color: #ffffff;
+  }
+</style>

@@ -1,0 +1,273 @@
+---
+// Jendela "Specializations": bidang keahlian, masing-masing dalam kartu berwarna.
+// Di tiap kartu, dua jenis isi sengaja dipisah supaya mudah dibedakan:
+//   Apps & tools         → kotak dengan logo aplikasi (komponen shared/ToolLogo.astro)
+//   Methods & frameworks → label bulat tanpa logo
+// Hanya bisa dibuka dari komputer (ikon desktop / menu / tombol di About Me).
+import { languages, softSkills, specializations } from '../../data/specializations';
+import OsWindow from '../desktop/OsWindow.astro';
+import ToolLogo from '../shared/ToolLogo.astro';
+
+// Warna kartu bergantian: biru, toska, oranye, ungu, hijau
+const cardColors = ['#1d4fb8', '#138a72', '#c2560c', '#7a3fd0', '#2f8a3c'];
+---
+
+<OsWindow id="specializations" title="Specializations" icon="specializations" width="54rem" height="42rem">
+  <header class="spec-intro">
+    <p>What I'm good at, and the tools I work with.</p>
+    <!-- Keterangan dua jenis label -->
+    <p class="spec-legend">
+      <span class="spec-legend__item"><span class="spec-legend__tile" aria-hidden="true"></span>Apps & tools</span>
+      <span class="spec-legend__item"><span class="spec-legend__pill" aria-hidden="true"></span>Methods & frameworks</span>
+    </p>
+  </header>
+
+  <div class="spec-list">
+    {specializations.map((specialization, index) => (
+      <section class="spec-card" style={`--card-color:${cardColors[index % cardColors.length]}`}>
+        <h3 class="spec-card__title">
+          <span class="spec-card__number">{String(index + 1).padStart(2, '0')}</span>
+          {specialization.title}
+        </h3>
+
+        <div class="spec-card__body">
+          <p>{specialization.description}</p>
+
+          {specialization.tools.length > 0 && (
+            <div>
+              <h4 class="spec-card__label">Apps & tools</h4>
+              <ul class="tool-grid">
+                {specialization.tools.map((tool) => (
+                  <li class="tool-tile">
+                    <ToolLogo name={tool} />
+                    <span class="tool-tile__name">{tool}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {specialization.methods.length > 0 && (
+            <div>
+              <h4 class="spec-card__label">Methods & frameworks</h4>
+              <ul class="method-list">
+                {specialization.methods.map((method) => <li class="method-pill">{method}</li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+    ))}
+
+    <!-- Soft skills: tiap skill dengan bukti nyata singkat -->
+    <section class="spec-card" style="--card-color:#c2367a">
+      <h3 class="spec-card__title">Soft skills</h3>
+      <ul class="spec-card__body soft-skill-grid">
+        {softSkills.map((skill) => (
+          <li class="soft-skill">
+            <strong class="soft-skill__title">{skill.title}</strong>
+            <p>{skill.proof}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="spec-card" style="--card-color:#4b5a6b">
+      <h3 class="spec-card__title">Languages</h3>
+      <ul class="spec-card__body language-list">
+        {languages.map((language) => (
+          <li>
+            <strong>{language.name}</strong>
+            <span class="method-pill">{language.level}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</OsWindow>
+
+<style>
+  .spec-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .spec-legend {
+    display: flex;
+    gap: 1rem;
+    color: #555555;
+    font-size: 0.8rem;
+  }
+
+  .spec-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .spec-legend__tile {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1px solid #c9cdd2;
+    border-radius: 3px;
+    background: #ffffff;
+    box-shadow: 0 1px 0 #c9cdd2;
+  }
+
+  .spec-legend__pill {
+    width: 1.3rem;
+    height: 0.75rem;
+    border: 1px solid #b9a6e6;
+    border-radius: 999px;
+    background: #efe9fb;
+  }
+
+  .spec-list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  /* ---------- Kartu per bidang ---------- */
+  .spec-card {
+    overflow: hidden;
+    border: 2px solid var(--card-color);
+    background: #ffffff;
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--card-color) 35%, transparent);
+  }
+
+  .spec-card__title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.75rem;
+    background: linear-gradient(90deg, var(--card-color), color-mix(in srgb, var(--card-color) 55%, #ffffff));
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-shadow: 1px 1px 0 rgb(0 0 0 / 0.25);
+  }
+
+  .spec-card__number {
+    padding: 0 0.35rem;
+    background: #ffffff;
+    color: var(--card-color);
+    font-size: 0.8rem;
+    text-shadow: none;
+  }
+
+  .spec-card__body {
+    display: grid;
+    gap: 0.8rem;
+    padding: 0.75rem 0.9rem 0.9rem;
+  }
+
+  .spec-card__label {
+    margin-bottom: 0.4rem;
+    color: var(--card-color);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Apps & tools: kotak berlogo ---------- */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .tool-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 0.3rem 0.5rem;
+    border: 1px solid #d5d8dc;
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: 0 2px 0 #d5d8dc;
+    text-align: center;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  .tool-tile:hover {
+    border-color: var(--card-color);
+    transform: translateY(-2px);
+  }
+
+  .tool-tile__name {
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+
+  /* ---------- Methods & frameworks: label bulat ---------- */
+  .method-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .method-pill {
+    padding: 0.2rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--card-color) 45%, #ffffff);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card-color) 10%, #ffffff);
+    color: color-mix(in srgb, var(--card-color) 80%, #000000);
+    font-size: 0.85rem;
+  }
+
+  /* ---------- Soft skills & Languages ---------- */
+  .soft-skill-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.25rem;
+  }
+
+  .soft-skill {
+    padding-left: 0.6rem;
+    border-left: 3px solid color-mix(in srgb, var(--card-color) 45%, #ffffff);
+  }
+
+  .soft-skill__title {
+    display: block;
+    color: var(--card-color);
+    font-weight: 600;
+  }
+
+  .soft-skill p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .language-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+  }
+
+  .language-list strong {
+    min-width: 6rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 767px) {
+    .soft-skill-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool-tile {
+      transition: none;
+    }
+
+    .tool-tile:hover {
+      transform: none;
+    }
+  }
+</style>

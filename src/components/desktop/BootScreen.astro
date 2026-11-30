@@ -1,0 +1,49 @@
+---
+// BootScreen = loading hitam saat komputer baru dinyalakan:
+// teks BIOS gaya terminal muncul baris per baris, lalu lanjut ke layar login.
+// Diputar oleh src/scripts/boot-screen.ts.
+import { projects } from '../../data/projects';
+
+const biosLines = [
+  'PORTFOLIO BIOS v1.0',
+  '',
+  'CPU : Pentium-class 233 MHz ...... OK',
+  'Memory Test : 65536K ............. OK',
+  `Detecting projects ............... ${projects.length} found`,
+  'Starting up ...',
+];
+---
+
+<div class="boot-screen" data-boot-screen hidden>
+  {biosLines.map((line) => <p class="boot-screen__line" data-boot-line>{line || ' '}</p>)}
+  <p class="boot-screen__cursor" aria-hidden="true">_</p>
+</div>
+
+<style>
+  .boot-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 33;
+    padding: 1.2rem 1.5rem;
+    background: #000000;
+    color: #c8c8c8;
+    font-family: var(--font-terminal);
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+
+  .boot-screen__line {
+    opacity: 0;
+    white-space: pre;
+  }
+
+  .boot-screen__cursor {
+    animation: cursor-blink 0.8s steps(1) infinite;
+  }
+
+  @keyframes cursor-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+</style>

@@ -1,0 +1,28 @@
+---
+// WindowLayer = lapisan yang menampung SEMUA jendela, di dalam layar CRT.
+// Semua jendela sudah ada di HTML (tersembunyi), lalu dibuka oleh window-manager.ts.
+// Mau tambah jendela baru? Buat komponennya di components/windows/, lalu pasang di sini.
+import AboutWindow from '../windows/AboutWindow.astro';
+import ContactWindow from '../windows/ContactWindow.astro';
+import JourneyWindow from '../windows/JourneyWindow.astro';
+import ProjectsWindow from '../windows/ProjectsWindow.astro';
+import SpecializationsWindow from '../windows/SpecializationsWindow.astro';
+---
+
+<div class="window-layer" data-window-layer>
+  <ProjectsWindow />
+  <AboutWindow />
+  <SpecializationsWindow />
+  <JourneyWindow />
+  <ContactWindow />
+</div>
+
+<style>
+  /* Lapisan transparan setinggi layar dikurangi taskbar: klik tembus ke desktop, kecuali di jendela */
+  .window-layer {
+    position: absolute;
+    inset: 0 0 2.4rem 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+</style>

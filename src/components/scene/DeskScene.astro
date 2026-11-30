@@ -1,0 +1,218 @@
+---
+// DeskScene = scene meja cubicle (tampilan pertama setelah intro).
+//
+// Struktur:
+//   .desk-viewport   → bagian yang menempel (sticky) di layar saat scroll
+//   .desk-camera     → "kamera" untuk zoom ke benda tertentu (misalnya printer), src/scripts/camera.ts
+//   .desk-stage      → gambar meja + semua lapisan; di-zoom ke monitor saat scroll, src/scripts/scene-zoom.ts
+//
+// Lapisan di dalam stage (z-index):
+//   1 kertas printer · 2 bayangan ruangan, cahaya lampu, layar monitor
+//   3 benda yang bisa diklik · 4 paku lanyard · 5 benda yang sedang disorot
+import { Image, getImage } from 'astro:assets';
+import deskSceneImage from '../../assets/scene/desk-scene.png';
+import DeskLamp from './DeskLamp.astro';
+import HangingLanyard from './HangingLanyard.astro';
+import PrinterPaper from './PrinterPaper.astro';
+import SceneHotspot from './SceneHotspot.astro';
+import { sceneObjects, scenePoints, toPercentBox, toPositionStyle } from './scene-layout';
+
+// Versi gambar untuk efek "timbul" saat hover (dipakai SceneHotspot)
+const sceneLiftImage = await getImage({ src: deskSceneImage, width: 1672, format: 'webp' });
+const [bulbX, bulbY] = scenePoints.lampBulb;
+const bulb = toPercentBox({ x: bulbX, y: bulbY, width: 0, height: 0 });
+---
+
+<section class="desk-scroll" data-desk-scroll aria-label="Farisa's desk">
+  <div class="desk-viewport">
+    <div class="desk-camera" data-desk-camera>
+      <div class="desk-stage" data-scene-stage style={`--scene-image:url("${sceneLiftImage.src}");`}>
+        <Image
+          src={deskSceneImage}
+          alt="An office cubicle desk with a CRT computer, printer, pink flip phone and a lanyard."
+          class="desk-stage__image"
+          data-scene-image
+          loading="eager"
+          fetchpriority="high"
+          widths={[960, 1672]}
+          sizes="100vw"
+        />
+
+        <PrinterPaper />
+
+        <!-- Bayangan ruangan saat lampu mati -->
+        <div class="scene-shade" aria-hidden="true"></div>
+
+        <!-- Cahaya hangat lampu yang jatuh ke meja -->
+        <div class="scene-lamp-light" data-lamp-light style={`--bulb-x:${bulb.left}%;--bulb-y:${bulb.top}%;`} aria-hidden="true"></div>
+
+        <!-- Layar monitor: menyala redup saat zoom masuk, lalu komputer booting -->
+        <div class="monitor-screen" data-monitor-screen style={toPositionStyle(scenePoints.screen)} aria-hidden="true"></div>
+
+        <!-- Petunjuk di layar hitam, selalu tampil dari jauh (klik diterima hotspot monitor) -->
+        <p class="turn-on-hint" data-turn-on-hint style={toPositionStyle(scenePoints.screen)} aria-hidden="true">
+          <span class="turn-on-hint__icon">⏻</span>
+          Turn on computer
+        </p>
+
+        <DeskLamp />
+        <HangingLanyard />
+        <SceneHotspot object={sceneObjects.monitor} label="Come see my projects!" labelPosition="left" data-action="enter-computer" />
+        <SceneHotspot object={sceneObjects.keyboard} label="Go on, type something!" data-action="type-on-keyboard" />
+        <SceneHotspot object={sceneObjects.printer} label="Print my resume" data-action="print-resume" />
+        <SceneHotspot object={sceneObjects.phone} label="Contact me" labelPosition="left" data-action="enter-computer" data-open-after="contact" class="scene-hotspot--phone" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Tinggi section = panjang "perjalanan" scroll untuk zoom */
+  .desk-scroll {
+    position: relative;
+    height: 320vh;
+  }
+
+  .desk-viewport {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .desk-camera {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+
+  /*
+    Stage selalu menutupi layar (seperti background-size: cover) dan berada di tengah.
+    Posisi tengah dihitung dengan left/top (bukan transform),
+    karena transform dipakai GSAP untuk animasi zoom.
+  */
+  .desk-stage {
+    --stage-width: max(100vw, calc(100dvh * 1672 / 941));
+    --stage-height: calc(var(--stage-width) * 941 / 1672);
+    position: absolute;
+    left: calc(50% - var(--stage-width) / 2);
+    top: calc(50% - var(--stage-height) / 2);
+    width: var(--stage-width);
+    height: var(--stage-height);
+    container-type: inline-size;
+    will-change: transform;
+  }
+
+  .desk-stage__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+  }
+
+  .scene-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: rgb(10 14 28 / 0.66);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+
+  :global(:root[data-lamp="off"]) .scene-shade {
+    opacity: 1;
+  }
+
+  .scene-lamp-light {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: radial-gradient(
+      ellipse 22% 38% at var(--bulb-x) calc(var(--bulb-y) + 22%),
+      rgb(255 226 180 / 0.4),
+      transparent 70%
+    );
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+
+  :global(:root[data-lamp="off"]) .scene-lamp-light {
+    opacity: 0;
+  }
+
+  /* Layar CRT yang baru menyala: gelap kebiruan + garis scanline */
+  .monitor-screen {
+    position: absolute;
+    z-index: 2;
+    border-radius: 1.2cqw;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #1c2740 0%, #070a12 75%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .monitor-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.07) 0 0.15cqw, transparent 0.15cqw 0.4cqw);
+  }
+
+  /* z-index 6: tetap di atas potongan monitor yang timbul saat disorot */
+  .turn-on-hint {
+    position: absolute;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4cqw;
+    color: #e6edf5;
+    font-family: var(--font-os);
+    font-size: max(16px, 1.7cqw);
+    pointer-events: none;
+    animation: turn-on-blink 2.4s ease-in-out infinite;
+  }
+
+  .turn-on-hint__icon {
+    color: #3fd0bc;
+    font-size: 1.9em;
+    line-height: 1;
+  }
+
+  @keyframes turn-on-blink {
+    50% {
+      color: rgb(230 237 245 / 0.45);
+    }
+  }
+
+  /* Telepon bergetar kecil saat diarahkan */
+  .desk-stage :global(.scene-hotspot--phone:hover .scene-hotspot__lift) {
+    animation: phone-buzz 0.25s linear infinite;
+  }
+
+  @keyframes phone-buzz {
+    25% {
+      rotate: 1.5deg;
+    }
+    75% {
+      rotate: -1.5deg;
+    }
+  }
+
+  /* Pengunjung yang mematikan animasi: tidak ada scroll panjang & zoom */
+  @media (prefers-reduced-motion: reduce) {
+    .desk-scroll {
+      height: 100vh;
+    }
+
+    .turn-on-hint {
+      animation: none;
+    }
+  }
+</style>

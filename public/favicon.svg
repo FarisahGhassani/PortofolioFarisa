@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Ikon tab browser: monitor CRT kecil berwarna lilac -->
+  <rect x="3" y="4" width="26" height="19" fill="#efe7ff" stroke="#7a63c9" stroke-width="2"/>
+  <rect x="7" y="8" width="18" height="11" fill="#b9a6f2"/>
+  <rect x="11" y="24" width="10" height="3" fill="#7a63c9"/>
+  <rect x="8" y="27" width="16" height="2" fill="#7a63c9"/>
+</svg>

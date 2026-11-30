@@ -1,0 +1,103 @@
+---
+// HangingLanyard = lanyard + kartu ID yang tergantung di paku dinding cubicle.
+// Berayun pelan terus (seperti tertiup AC kantor), berayun lebih kencang saat disorot.
+// Klik → kamera zoom ke kartu, lalu kartu ID tampil besar dalam 3D (src/scripts/id-card-viewer.ts).
+//
+// Tali diambil dari lanyard.png, kartunya memakai komponen IdCard (foto setengah badan)
+// yang menutupi kartu bening bawaan gambar dan dibuat lebih besar.
+import { Image } from 'astro:assets';
+import lanyardImage from '../../assets/scene/lanyard.png';
+import IdCard from '../shared/IdCard.astro';
+import SceneHotspot from './SceneHotspot.astro';
+import { sceneObjects, scenePoints, toPointStyle } from './scene-layout';
+---
+
+<SceneHotspot
+  object={sceneObjects.lanyard}
+  label="Check out my ID card"
+  labelPosition="left"
+  class="scene-hotspot--lanyard"
+  data-action="view-id-card"
+>
+  <span class="lanyard-swing" aria-hidden="true">
+    <Image src={lanyardImage} alt="" class="lanyard-swing__strap" widths={[140, 280]} sizes="5vw" />
+    <span class="lanyard-swing__card" data-lanyard-card>
+      <IdCard />
+    </span>
+  </span>
+</SceneHotspot>
+
+<!-- Paku kecil tempat lanyard digantung -->
+<span class="lanyard-pin" style={toPointStyle(scenePoints.lanyardPin)} aria-hidden="true"></span>
+
+<style>
+  .lanyard-swing {
+    position: absolute;
+    inset: 0;
+    /* Titik putar = paku di bagian atas lanyard */
+    transform-origin: 52% 1.5%;
+    animation: lanyard-sway 3.4s ease-in-out infinite alternate;
+    filter: drop-shadow(0.25cqw 0.35cqw 0.3cqw rgb(20 20 40 / 0.3));
+  }
+
+  .lanyard-swing__strap {
+    width: 100%;
+    height: 100%;
+  }
+
+  /*
+    Kartu ID: digantung di klip tali (± 72% dari atas gambar lanyard),
+    lebarnya 1,67× lebar tali (± 95 px di gambar scene), di tengah.
+  */
+  .lanyard-swing__card {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 72%;
+    width: 167%;
+    translate: -50% 0;
+  }
+
+  /* Disorot → berayun lebih kencang */
+  :global(.scene-hotspot--lanyard:hover) .lanyard-swing,
+  :global(.scene-hotspot--lanyard:focus-visible) .lanyard-swing {
+    animation: lanyard-swing-strong 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes lanyard-sway {
+    from {
+      rotate: -1.5deg;
+    }
+    to {
+      rotate: 1.5deg;
+    }
+  }
+
+  @keyframes lanyard-swing-strong {
+    from {
+      rotate: -5deg;
+    }
+    to {
+      rotate: 5deg;
+    }
+  }
+
+  .lanyard-pin {
+    position: absolute;
+    z-index: 4;
+    width: 0.9cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f4f4f8, #a6a6b8 70%);
+    box-shadow: 0 0.1cqw 0.2cqw rgb(0 0 0 / 0.3);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lanyard-swing,
+    :global(.scene-hotspot--lanyard:hover) .lanyard-swing {
+      animation: none;
+    }
+  }
+</style>

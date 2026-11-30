@@ -1,0 +1,126 @@
+/* =========================================================
+   global.css — style dasar untuk seluruh website
+   1. Tailwind + Lenis (smooth scroll) + gaya komputer (os-ui.css)
+   2. Token tema (font & warna) → bisa dipakai sebagai class Tailwind
+   3. Warna halaman terang / gelap (diatur oleh lampu meja)
+   ========================================================= */
+
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+@import "./os-ui.css";
+
+/* Token tema: otomatis jadi class Tailwind, contoh: font-os, text-accent */
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-os: "Pixelify Sans", Tahoma, monospace;
+  --font-terminal: "VT323", "Courier New", monospace;
+  --font-display: "Silkscreen", "Pixelify Sans", monospace;
+
+  --color-ink: #1e2235;
+  --color-ink-soft: #4b5068;
+  --color-paper: #f5f6fa;
+  --color-accent: #1f4fbf;
+  --color-accent-soft: #e6edfc;
+}
+
+/* Warna halaman saat lampu NYALA (tema terang) */
+:root {
+  --page-bg: #f5f6fa;
+  --page-text: #1e2235;
+  color-scheme: light;
+}
+
+/* Warna halaman saat lampu MATI (tema gelap) */
+:root[data-theme="dark"] {
+  --page-bg: #0d1020;
+  --page-text: #eef0f8;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--page-bg);
+  color: var(--page-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+  Latar di belakang foto profil (fotonya transparan).
+  Pakai class ini di setiap <Image> foto profil supaya warnanya seragam dengan tema.
+*/
+.profile-photo-bg {
+  background: linear-gradient(160deg, #6fb6f5 0%, #2f9a8c 100%);
+}
+
+/*
+  Saat masuk komputer / zoom ke printer, halaman tidak bisa di-scroll.
+  Cukup di <html>: kalau <body> juga diberi overflow hidden, scene yang "menempel" (sticky) ikut lepas.
+*/
+.is-scroll-locked {
+  overflow: hidden;
+}
+
+/* Tombol "gem" chunky bersudut berundak (pixel), seperti START / APPLY.
+   Dipakai di Quick View & tombol Quick View di halaman meja */
+.gem {
+  --gem: #ff4fa3;
+  --gem-light: #ffa6d6;
+  --gem-dark: #a8124f;
+  --step: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 9rem;
+  padding: 0.85rem 1.8rem 0.95rem;
+  background: var(--gem);
+  box-shadow:
+    inset 0 0 0 3px #1b1f3b,
+    inset 9px 9px 0 var(--gem-light),
+    inset -9px -9px 0 var(--gem-dark),
+    inset 0 0 0 12px var(--gem);
+  clip-path: polygon(
+    0 var(--step), var(--step) var(--step), var(--step) 0,
+    calc(100% - var(--step)) 0, calc(100% - var(--step)) var(--step), 100% var(--step),
+    100% calc(100% - var(--step)), calc(100% - var(--step)) calc(100% - var(--step)), calc(100% - var(--step)) 100%,
+    var(--step) 100%, var(--step) calc(100% - var(--step)), 0 calc(100% - var(--step))
+  );
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 rgb(27 31 59 / 0.55);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: translate 0.1s ease, filter 0.1s ease;
+}
+
+.gem--blue {
+  --gem: #2f6bff;
+  --gem-light: #8fb4ff;
+  --gem-dark: #142f99;
+}
+
+.gem--small {
+  --step: 4px;
+  min-width: 0;
+  padding: 0.55rem 1.1rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.gem:hover,
+.gem:focus-visible {
+  filter: brightness(1.08);
+  translate: 0 -2px;
+  outline: none;
+}
+
+.gem:active {
+  translate: 0 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gem {
+    transition: none;
+  }
+}

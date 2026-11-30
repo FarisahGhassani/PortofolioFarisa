@@ -1,0 +1,75 @@
+---
+// OsWindow = bingkai jendela gaya komputer klasik (abu-abu timbul, title bar biru-hijau).
+// Isi jendela dimasukkan lewat <slot />.
+// Buka/tutup/drag diatur oleh src/scripts/window-manager.ts lewat atribut data-window.
+// data-window-title dipakai taskbar untuk menampilkan tombol jendela yang terbuka.
+import type { AppIconName } from '../../data/types';
+import AppIcon from './AppIcon.astro';
+
+interface Props {
+  /** Id unik, dipakai oleh tombol data-open-window="..." */
+  id: string;
+  title: string;
+  icon: AppIconName;
+  /** Lebar jendela di layar besar, contoh "36rem" */
+  width?: string;
+  /** Tinggi tetap (opsional), contoh "40rem" */
+  height?: string;
+  /** true = isi jendela tanpa padding (untuk layout khusus seperti Project Viewer) */
+  flush?: boolean;
+}
+
+const { id, title, icon, width = '34rem', height, flush = false } = Astro.props;
+const titleId = `${id}-window-title`;
+const sizeStyle = `--window-width:${width};${height ? `--window-height:${height};` : ''}`;
+---
+
+<section
+  class:list={['os-window', 'window-frame', { 'window-frame--fixed-height': Boolean(height) }]}
+  data-window={id}
+  data-window-title={title}
+  data-window-icon={icon}
+  role="dialog"
+  aria-labelledby={titleId}
+  tabindex="-1"
+  style={sizeStyle}
+  hidden
+>
+  <header class="os-window__titlebar" data-window-handle>
+    <AppIcon name={icon} size={16} />
+    <h2 id={titleId} class="flex-1 truncate">{title}</h2>
+    <!-- Tombol minimize & maximize hanya hiasan, close benar-benar menutup -->
+    <span class="os-raised os-window__control" aria-hidden="true">_</span>
+    <span class="os-raised os-window__control" aria-hidden="true">□</span>
+    <button type="button" class="os-raised os-window__control" data-close-window aria-label={`Close ${title}`}>×</button>
+  </header>
+
+  <div class:list={['os-window__body', { 'os-sunken p-4 text-[0.95rem] leading-relaxed': !flush }]}>
+    <slot />
+  </div>
+</section>
+
+<style>
+  /* Ukuran jendela dibatasi supaya selalu muat di dalam layar CRT */
+  .window-frame {
+    position: absolute;
+    width: min(var(--window-width), calc(100% - 1.5rem));
+    max-height: calc(100% - 1rem);
+    pointer-events: auto;
+  }
+
+  .window-frame--fixed-height {
+    height: min(var(--window-height), calc(100% - 1rem));
+  }
+
+  /* Di HP: jendela memenuhi layar, tidak bisa di-drag */
+  @media (max-width: 767px) {
+    .window-frame,
+    .window-frame--fixed-height {
+      inset: 0.4rem;
+      width: auto;
+      height: auto;
+      max-height: none;
+    }
+  }
+</style>

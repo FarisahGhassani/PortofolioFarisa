@@ -1,0 +1,106 @@
+---
+// Taskbar = bar abu-abu di bawah layar (gaya klasik):
+//   tombol Menu · tombol jendela yang sedang terbuka · tombol Back to desk · jam.
+// Tombol jendela dibuat otomatis oleh src/scripts/taskbar-tasks.ts.
+---
+
+<footer class="taskbar os-raised">
+  <button type="button" class="os-raised os-button taskbar__menu" data-start-toggle aria-expanded="false">
+    <span class="taskbar__menu-icon" aria-hidden="true">☰</span>
+    Menu
+  </button>
+
+  <span class="taskbar__divider" aria-hidden="true"></span>
+
+  <!-- Tombol untuk setiap jendela yang terbuka (diisi oleh script) -->
+  <div class="taskbar__tasks" data-taskbar-tasks></div>
+
+  <button type="button" class="os-raised os-button taskbar__back" data-action="exit-computer">
+    <span aria-hidden="true">⏻</span>
+    Back to desk
+  </button>
+
+  <div class="os-sunken taskbar__tray">
+    <span data-clock>--:--</span>
+  </div>
+</footer>
+
+<style>
+  .taskbar {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    font-family: var(--os-font);
+  }
+
+  .taskbar__menu {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .taskbar__menu-icon {
+    color: var(--os-blue);
+  }
+
+  /* Tombol tertekan selama menu terbuka */
+  .taskbar__menu[aria-expanded="true"] {
+    border-color: var(--os-dark) var(--os-light) var(--os-light) var(--os-dark);
+    box-shadow: inset 1px 1px var(--os-shadow);
+  }
+
+  /* Tombol kembali ke meja: teks merah supaya mudah ditemukan */
+  .taskbar__back {
+    flex-shrink: 0;
+    color: #b3261e;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .taskbar__divider {
+    align-self: stretch;
+    margin: 0.15rem 0;
+    border-left: 1px solid var(--os-shadow);
+    border-right: 1px solid var(--os-light);
+  }
+
+  .taskbar__tasks {
+    display: flex;
+    flex: 1;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* Tombol jendela terbuka (dibuat oleh script, jadi pakai :global) */
+  .taskbar__tasks :global(.taskbar-task) {
+    max-width: 11rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.85rem;
+  }
+
+  .taskbar__tray {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 0 0.6rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  /* HP: ruang sempit, jam disembunyikan supaya tombol tetap muat */
+  @media (max-width: 767px) {
+    .taskbar__tray {
+      display: none;
+    }
+  }
+</style>

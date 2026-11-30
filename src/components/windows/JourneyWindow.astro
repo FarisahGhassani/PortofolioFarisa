@@ -1,0 +1,100 @@
+---
+// Jendela "Journey": pengalaman, organisasi, pendidikan, sertifikat dalam gaya Notepad jadul.
+// Item dikelompokkan per type sesuai urutan di `sections`. Data di src/data/journey.ts.
+// Hanya bisa dibuka dari komputer (ikon desktop / menu / tombol di About Me).
+import { journey } from '../../data/journey';
+import type { JourneyType } from '../../data/types';
+import OsWindow from '../desktop/OsWindow.astro';
+
+const sections: { type: JourneyType; label: string }[] = [
+  { type: 'experience', label: 'EXPERIENCE' },
+  { type: 'organization', label: 'ORGANIZATION & LEADERSHIP' },
+  { type: 'education', label: 'EDUCATION' },
+  { type: 'certificate', label: 'CERTIFICATIONS' },
+];
+---
+
+<OsWindow id="journey" title="journey.txt - Notepad" icon="journey" width="48rem" height="42rem">
+  <!-- Menu palsu ala Notepad, hanya hiasan -->
+  <div class="journey-menu" aria-hidden="true">
+    <span>File</span><span>Edit</span><span>Search</span><span>Help</span>
+  </div>
+
+  <div class="journey">
+    {sections.map((section) => (
+      <section class="journey__section">
+        <h3 class="journey__heading">== {section.label} ==</h3>
+        <ol class="journey__list">
+          {journey
+            .filter((item) => item.type === section.type)
+            .map((item) => (
+              <li class="journey__item">
+                <p class="journey__period">{item.period}</p>
+                <h4 class="journey__title">{item.title}</h4>
+                <p>@ {item.place}</p>
+                {item.points.length > 0 && (
+                  <ul class="journey__points">
+                    {item.points.map((point) => <li>{point}</li>)}
+                  </ul>
+                )}
+              </li>
+            ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</OsWindow>
+
+<style>
+  .journey-menu {
+    display: flex;
+    gap: 1rem;
+    margin: -0.5rem -0.5rem 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-bottom: 1px solid var(--os-shadow);
+    font-size: 0.85rem;
+  }
+
+  /* Teks gaya terminal / Notepad */
+  .journey {
+    display: grid;
+    gap: 1.6rem;
+    font-family: var(--font-terminal);
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .journey__heading {
+    margin-bottom: 0.6rem;
+    color: #8a2a6a;
+  }
+
+  .journey__list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .journey__period {
+    color: var(--os-green);
+  }
+
+  .journey__title {
+    color: var(--os-blue);
+  }
+
+  .journey__points {
+    margin-top: 0.25rem;
+  }
+
+  .journey__points li {
+    position: relative;
+    padding-left: 1.2rem;
+  }
+
+  .journey__points li::before {
+    content: ">";
+    position: absolute;
+    left: 0;
+    color: var(--os-green);
+  }
+</style>

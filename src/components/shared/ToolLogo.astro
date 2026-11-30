@@ -1,0 +1,41 @@
+---
+// ToolLogo = logo satu aplikasi (dari src/data/tool-logos.ts).
+// Kalau logonya tidak ada (misalnya Bizagi Modeler), tampil huruf depannya di kotak berwarna.
+// Ukuran & warna kotak huruf bisa diatur dari luar lewat variabel CSS:
+//   --logo-size (default 2rem), --card-color (warna kotak huruf)
+// Dipakai di jendela Specializations dan Quick View.
+import { toolLogos } from '../../data/tool-logos';
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const logo = toolLogos[name];
+---
+
+{logo ? (
+  <svg class="tool-logo" viewBox="0 0 24 24" fill={`#${logo.hex}`} aria-hidden="true">
+    <path d={logo.path} />
+  </svg>
+) : (
+  <span class="tool-logo tool-logo--initial" aria-hidden="true">{name.charAt(0)}</span>
+)}
+
+<style>
+  .tool-logo {
+    flex: none;
+    width: var(--logo-size, 2rem);
+    height: var(--logo-size, 2rem);
+  }
+
+  .tool-logo--initial {
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--card-color, #7a3fd0);
+    color: #ffffff;
+    font-size: calc(var(--logo-size, 2rem) * 0.55);
+    font-weight: 600;
+  }
+</style>

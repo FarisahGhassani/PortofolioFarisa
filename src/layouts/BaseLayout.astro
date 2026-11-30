@@ -1,0 +1,60 @@
+---
+// BaseLayout = kerangka HTML dasar untuk semua halaman.
+// Isinya: judul & deskripsi (SEO), font, CSS global, dan tema lampu.
+import '../styles/global.css';
+import { profile } from '../data/profile';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = `${profile.fullName} | Portfolio`,
+  description = `${profile.currentStatus}. ${profile.tagline}`,
+} = Astro.props;
+---
+
+<html lang="en" data-lamp="on" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!--
+      Font:
+      - Space Grotesk → teks website biasa (label meja, Quick View, lembar CV)
+      - Pixelify Sans → teks di dalam komputer (font pixel jadul)
+      - VT323         → teks layar booting (gaya terminal)
+      - Silkscreen    → judul tebal gaya "press start" di Quick View
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;700&family=VT323&display=swap"
+    />
+
+    <!--
+      Terapkan pilihan lampu SEBELUM halaman tampil, supaya tidak berkedip terang → gelap.
+      Kunci 'farisa-lamp' sama dengan LAMP_STORAGE_KEY di src/scripts/lamp.ts.
+    -->
+    <script is:inline>
+      try {
+        if (localStorage.getItem('farisa-lamp') === 'off') {
+          document.documentElement.dataset.lamp = 'off';
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {
+        // Penyimpanan diblokir: pakai tema terang.
+      }
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

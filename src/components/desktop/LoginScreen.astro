@@ -1,0 +1,140 @@
+---
+// LoginScreen = layar sambutan setelah booting, gaya layar login komputer jadul:
+//   kiri  → judul "<nama>'s Portfolio"
+//   kanan → kotak user berisi foto & nama, diklik untuk masuk ke desktop (data-action="log-in")
+// Foto & nama diambil otomatis dari src/data/profile.ts.
+import { Image } from 'astro:assets';
+import { profile } from '../../data/profile';
+---
+
+<div class="login-screen" data-login-screen hidden>
+  <div class="login-screen__band login-screen__band--top" aria-hidden="true"></div>
+
+  <div class="login-screen__center">
+    <div class="login-screen__title-block">
+      <h2 class="login-screen__title">{profile.nickname}'s<br />Portfolio</h2>
+      <p class="login-screen__hint">To begin, click on the picture</p>
+    </div>
+
+    <span class="login-screen__divider" aria-hidden="true"></span>
+
+    <button type="button" class="login-user" data-action="log-in">
+      <Image src={profile.photo} alt="" class="login-user__photo profile-photo-bg" width={160} height={160} />
+      <span>
+        <span class="login-user__name">{profile.fullName}</span>
+        <span class="login-user__role">{profile.currentStatus}</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="login-screen__band login-screen__band--bottom" aria-hidden="true"></div>
+</div>
+
+<style>
+  .login-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 31;
+    display: grid;
+    grid-template-rows: 12% 1fr 12%;
+    background: linear-gradient(135deg, #1b4fa8 0%, #1e7f8c 100%);
+    color: #ffffff;
+    font-family: var(--os-font);
+  }
+
+  .login-screen__band--top {
+    background: #0b2c6e;
+    border-bottom: 2px solid #6fd6b8;
+  }
+
+  .login-screen__band--bottom {
+    background: #0b2c6e;
+    border-top: 2px solid #4f8fd8;
+  }
+
+  .login-screen__center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(1rem, 4vw, 2.5rem);
+    padding: 1rem;
+  }
+
+  .login-screen__title {
+    font-size: clamp(1.8rem, 4.5vw, 3.2rem);
+    font-weight: 600;
+    line-height: 1.05;
+    text-align: right;
+    text-shadow: 2px 2px 0 rgb(0 0 0 / 0.35);
+  }
+
+  .login-screen__hint {
+    margin-top: 0.6rem;
+    color: #bfe8ff;
+    font-size: 0.9rem;
+    text-align: right;
+  }
+
+  .login-screen__divider {
+    align-self: stretch;
+    width: 2px;
+    margin-block: 10%;
+    background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.6), transparent);
+  }
+
+  /* Kotak user yang bisa diklik */
+  .login-user {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
+    border-radius: 6px;
+    color: #ffffff;
+    text-align: left;
+    transition: background 0.15s ease;
+  }
+
+  .login-user:hover,
+  .login-user:focus-visible {
+    background: rgb(255 255 255 / 0.15);
+    outline: none;
+  }
+
+  .login-user__photo {
+    width: 4.5rem;
+    height: 4.5rem;
+    object-fit: cover;
+    border: 3px solid #ffffff;
+    border-radius: 4px;
+    image-rendering: pixelated;
+  }
+
+  .login-user:hover .login-user__photo,
+  .login-user:focus-visible .login-user__photo {
+    border-color: #f8d048;
+  }
+
+  .login-user__name {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+
+  .login-user__role {
+    display: block;
+    color: #bfe8ff;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 767px) {
+    .login-screen__title,
+    .login-screen__hint {
+      text-align: center;
+    }
+
+    .login-screen__divider {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,52 @@
+---
+// Slide = satu halaman di Quick View. Isinya lewat <slot />.
+// Elemen di dalamnya yang diberi atribut data-anim akan muncul bergantian saat slide dibuka.
+interface Props {
+  /** Nama slide untuk status bar, pembaca layar & titik navigasi, contoh "Why IT". */
+  label: string;
+  /** true = isi slide setinggi kanvas (untuk layout yang memenuhi layar). */
+  full?: boolean;
+}
+
+const { label, full = false } = Astro.props;
+---
+
+<section class:list={['slide', { 'slide--full': full }]} data-slide data-label={label} aria-roledescription="slide" aria-label={label} tabindex="-1">
+  <div class="slide__inner">
+    <slot />
+  </div>
+</section>
+
+<style>
+  /* Tanpa JavaScript: semua slide tersusun ke bawah dan bisa di-scroll */
+  .slide {
+    position: relative;
+    display: flex;
+    padding: clamp(0.75rem, 2vw, 1.25rem) clamp(1rem, 3vw, 2.25rem);
+    outline: none;
+  }
+
+  /* Dengan JavaScript (quick-deck.ts): slide bertumpuk di halaman, hanya satu yang tampil */
+  :global(.deck--ready) .slide {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden; /* hiasan miring tidak boleh bikin slide geser ke samping */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  :global(.deck--ready) .slide--full .slide__inner {
+    margin: 0 auto;
+  }
+
+  .slide[hidden] {
+    display: none;
+  }
+
+  .slide__inner {
+    position: relative;
+    width: 100%;
+    max-width: 74rem;
+    margin: auto;
+  }
+</style>

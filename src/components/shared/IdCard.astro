@@ -1,0 +1,152 @@
+---
+// IdCard = kartu identitas portrait ala ID card kantor:
+//   header, foto formal, nama, status saat ini, nomor ID & barcode
+// Dipakai di lanyard (scene meja) dan di jendela About Me.
+// Semua ukuran di dalam kartu memakai cqw (persen lebar kartu),
+// jadi kartu bisa dibuat besar atau kecil tanpa mengubah isinya.
+// Atur lebarnya dari luar lewat class / style pada komponen ini.
+import { Image } from 'astro:assets';
+import { profile } from '../../data/profile';
+
+interface Props {
+  class?: string;
+}
+
+const { class: extraClass } = Astro.props;
+---
+
+<!-- Wadah luar = patokan ukuran (container) untuk isi kartu -->
+<div class:list={['id-card', extraClass]}>
+  <div class="id-card__body">
+    <span class="id-card__slot" aria-hidden="true"></span>
+
+    <div class="id-card__header">
+      <span class="id-card__logo" aria-hidden="true">✦</span>
+      <span>STAFF ID CARD</span>
+    </div>
+
+    <div class="id-card__photo-frame">
+      <Image src={profile.formalPhoto} alt="" class="id-card__photo" widths={[200, 400]} sizes="12rem" />
+    </div>
+
+    <p class="id-card__name">{profile.fullName}</p>
+    <p class="id-card__role">{profile.currentStatus}</p>
+
+    <div class="id-card__footer">
+      <span>ID 2026-0001</span>
+      <span class="id-card__barcode" aria-hidden="true"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .id-card {
+    container-type: inline-size;
+  }
+
+  .id-card__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    aspect-ratio: 54 / 86; /* ukuran kartu ID standar, posisi berdiri */
+    overflow: hidden;
+    padding: 0 6cqw 5cqw;
+    border-radius: 6cqw;
+    background: #ffffff;
+    color: #2a1640;
+    font-family: var(--font-sans);
+    text-align: center;
+    /* pinggiran & kilau plastik pelindung kartu */
+    box-shadow:
+      inset 0 0 0 1.2cqw rgb(255 255 255 / 0.9),
+      inset 0 0 0 1.6cqw rgb(150 130 170 / 0.35),
+      0 3cqw 7cqw rgb(40 20 60 / 0.35);
+  }
+
+  /* Lubang tempat klip lanyard */
+  .id-card__slot {
+    position: absolute;
+    top: 3cqw;
+    z-index: 1;
+    width: 26cqw;
+    height: 4cqw;
+    border-radius: 999px;
+    background: #d8cfe2;
+  }
+
+  .id-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3cqw;
+    width: calc(100% + 12cqw);
+    margin-bottom: 5cqw;
+    padding: 10cqw 0 4cqw;
+    background: linear-gradient(120deg, #f06bd2 0%, #9b4dff 100%);
+    color: #ffffff;
+    font-size: 7.5cqw;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  .id-card__logo {
+    font-size: 9cqw;
+  }
+
+  /* Foto formal */
+  .id-card__photo-frame {
+    width: 72cqw;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1.5cqw solid #f4e9fb;
+    border-radius: 3cqw;
+    /* latar foto pink-ungu, serasi dengan header kartu */
+    background: linear-gradient(160deg, #ffc4ee 0%, #c79bff 100%);
+  }
+
+  .id-card__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .id-card__name {
+    margin-top: 4cqw;
+    font-size: 7.2cqw;
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .id-card__role {
+    margin-top: 1cqw;
+    color: #8a4fc7;
+    font-size: 5.4cqw;
+    line-height: 1.2;
+  }
+
+  .id-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: auto;
+    color: #7b6a8c;
+    font-size: 5cqw;
+  }
+
+  /* Barcode dari garis-garis tipis */
+  .id-card__barcode {
+    width: 34cqw;
+    height: 7cqw;
+    background: repeating-linear-gradient(
+      90deg,
+      #2a1640 0 1cqw,
+      transparent 1cqw 2cqw,
+      #2a1640 2cqw 2.5cqw,
+      transparent 2.5cqw 4cqw
+    );
+  }
+</style>

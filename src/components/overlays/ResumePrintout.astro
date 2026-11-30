@@ -1,0 +1,148 @@
+---
+// ResumePrintout = lembar CV hasil "print" dari printer (atau dari ikon Resume di desktop).
+// Menampilkan PDF CV asli (public/resume/...). Kalau browser tidak bisa menampilkan PDF
+// langsung (biasanya di HP), tampil versi HTML ringkas dari data yang sama sebagai cadangan.
+// Buka/tutup diatur oleh src/scripts/overlay.ts (data-overlay="resume").
+import { journey } from '../../data/journey';
+import { profile } from '../../data/profile';
+import { specializations } from '../../data/specializations';
+
+const allTools = [...new Set(specializations.flatMap((specialization) => [...specialization.tools, ...specialization.methods]))];
+// Parameter tampilan PDF: tanpa toolbar, lebar halaman pas dengan kotak
+const pdfViewUrl = `${profile.resumeUrl}#toolbar=0&navpanes=0&view=FitH`;
+---
+
+<div class="printout" data-overlay="resume" role="dialog" aria-modal="true" aria-label="Resume" data-lenis-prevent hidden>
+  <div class="printout__sheet" data-overlay-panel>
+    <object class="printout__pdf" data={pdfViewUrl} type="application/pdf" aria-label={`${profile.fullName} resume (PDF)`}>
+      <!-- Cadangan kalau PDF tidak bisa ditampilkan -->
+      <article class="printout__fallback">
+        <h2 class="printout__name">{profile.fullName}</h2>
+        <p class="printout__role">{profile.role}</p>
+        <p class="printout__contact">{profile.email}, {profile.location}</p>
+
+        <h3>Profile</h3>
+        <p>{profile.shortBio}</p>
+
+        <h3>Experience & Education</h3>
+        <ul>
+          {journey.map((item) => (
+            <li>
+              <strong>{item.title}</strong>, {item.place} <span>({item.period})</span>
+            </li>
+          ))}
+        </ul>
+
+        <h3>Skills</h3>
+        <p>{allTools.join(', ')}</p>
+      </article>
+    </object>
+  </div>
+
+  <div class="printout__actions">
+    <a class="printout__button printout__button--primary" href={profile.resumeUrl} download>Download PDF</a>
+    <a class="printout__button" href={profile.resumeUrl} target="_blank" rel="noopener">Open in new tab ↗</a>
+    <button type="button" class="printout__button" data-overlay-close>Close</button>
+  </div>
+</div>
+
+<style>
+  .printout {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1rem;
+    overflow-y: auto;
+    background: rgb(10 12 24 / 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Kertas A4 */
+  .printout__sheet {
+    width: min(48rem, 100%);
+    height: min(82dvh, 68rem);
+    background: #ffffff;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.4);
+  }
+
+  .printout__pdf {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Versi HTML cadangan */
+  .printout__fallback {
+    height: 100%;
+    overflow-y: auto;
+    padding: 1.75rem;
+    color: #1e2235;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .printout__fallback h3 {
+    margin: 1rem 0 0.3rem;
+    padding-bottom: 0.2rem;
+    border-bottom: 2px solid #1e2235;
+    font-weight: 700;
+  }
+
+  .printout__fallback ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .printout__fallback li span {
+    color: #4b5068;
+  }
+
+  .printout__name {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .printout__role,
+  .printout__contact {
+    color: #4b5068;
+  }
+
+  .printout__actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .printout__button {
+    padding: 0.7rem 1.3rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1e2235;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.3);
+  }
+
+  .printout__button--primary {
+    background: linear-gradient(120deg, #f06bd2, #9b4dff);
+    color: #ffffff;
+  }
+
+  .printout__button:hover,
+  .printout__button:focus-visible {
+    filter: brightness(1.1);
+    outline: none;
+  }
+</style>

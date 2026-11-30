@@ -1,0 +1,162 @@
+/* =========================================================
+   os-ui.css — tampilan komputer di dalam monitor
+   Gaya komputer akhir 90-an / awal 2000-an:
+   panel abu-abu timbul, title bar biru-hijau, font pixel, wallpaper pixel.
+   Semua dibuat original (bukan aset Windows asli).
+   ========================================================= */
+
+:root {
+  --os-font: "Pixelify Sans", Tahoma, monospace;
+  --os-face: #c3c7cb; /* abu-abu panel */
+  --os-light: #ffffff; /* sisi terang tombol timbul */
+  --os-shadow: #82878c; /* sisi gelap */
+  --os-dark: #0c0c0c; /* garis paling gelap */
+  --os-field: #ffffff; /* kolom isi */
+  --os-text: #111111;
+  --os-title-from: #0b3a8c; /* title bar: biru tua → hijau toska */
+  --os-title-to: #138a72;
+  --os-blue: #1d4fb8;
+  --os-green: #2f9a3c;
+  --os-select: #0b3a8c; /* warna item yang dipilih */
+}
+
+/* Wallpaper desktop: bukit hijau & langit biru versi pixel (dibesarkan tanpa diperhalus) */
+.os-wallpaper {
+  background: #2868d0 url("/wallpaper/pixel-hills.png") center / cover no-repeat;
+  image-rendering: pixelated;
+}
+
+/* ---------- Permukaan timbul & tenggelam ---------- */
+.os-raised {
+  background: var(--os-face);
+  border: 2px solid;
+  border-color: var(--os-light) var(--os-dark) var(--os-dark) var(--os-light);
+  box-shadow: inset -1px -1px var(--os-shadow), inset 1px 1px #dfe2e5;
+}
+
+.os-sunken {
+  background: var(--os-field);
+  border: 2px solid;
+  border-color: var(--os-shadow) var(--os-light) var(--os-light) var(--os-shadow);
+  box-shadow: inset 1px 1px var(--os-dark);
+}
+
+/* ---------- Jendela ---------- */
+.os-window {
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  background: var(--os-face);
+  color: var(--os-text);
+  font-family: var(--os-font);
+  border: 2px solid;
+  border-color: #dfe2e5 var(--os-dark) var(--os-dark) #dfe2e5;
+  box-shadow: inset -1px -1px var(--os-shadow), inset 1px 1px var(--os-light), 4px 4px 0 rgb(0 0 0 / 0.35);
+}
+
+.os-window__titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.6rem;
+  padding: 0 0.15rem 0 0.35rem;
+  background: linear-gradient(90deg, var(--os-title-from), var(--os-title-to));
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: grab;
+  user-select: none;
+}
+
+.os-window__titlebar:active {
+  cursor: grabbing;
+}
+
+/* Tombol kecil di title bar (_ □ ×) */
+.os-window__control {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1rem;
+  padding: 0;
+  color: var(--os-text);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.os-window__body {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 3px;
+}
+
+/* ---------- Tombol ---------- */
+.os-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.8rem;
+  color: var(--os-text);
+  font-family: var(--os-font);
+  font-size: 0.9rem;
+}
+
+.os-button:active,
+.os-window__control:active {
+  border-color: var(--os-dark) var(--os-light) var(--os-light) var(--os-dark);
+  box-shadow: inset 1px 1px var(--os-shadow);
+}
+
+.os-button:focus-visible,
+.os-window__control:focus-visible {
+  outline: 1px dotted var(--os-dark);
+  outline-offset: -5px;
+}
+
+/* Kotak judul bagian (group box klasik) */
+.os-group {
+  position: relative;
+  padding: 1rem 0.75rem 0.75rem;
+  border: 2px groove #e8eaec;
+}
+
+.os-group__title {
+  position: absolute;
+  top: -0.7rem;
+  left: 0.6rem;
+  padding: 0 0.3rem;
+  background: var(--os-face);
+}
+
+/* Label kecil untuk tech stack */
+.os-tag {
+  padding: 0 0.45rem;
+  border: 1px solid var(--os-shadow);
+  background: #e9ecef;
+  font-size: 0.8rem;
+}
+
+/* ---------- Ikon desktop ---------- */
+.desktop-icon__label {
+  padding: 0 3px;
+  color: #ffffff;
+  font-family: var(--os-font);
+  font-size: 1.2rem;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+@media (max-width: 767px) {
+  .desktop-icon__label {
+    font-size: 0.8rem;
+  }
+}
+
+.desktop-icon:hover .desktop-icon__label,
+.desktop-icon:focus-visible .desktop-icon__label {
+  background: var(--os-select);
+  outline: 1px dotted #ffffff;
+  text-shadow: none;
+}

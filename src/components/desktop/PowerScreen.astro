@@ -1,0 +1,70 @@
+---
+// PowerScreen = layar monitor yang masih MATI saat pertama kali zoom masuk.
+// Klik di mana saja pada layar untuk menyalakan komputer (data-action="power-on").
+// Setelah diklik → layar menyala → BIOS → layar login (lihat computer-mode.ts).
+---
+
+<div class="power-screen" data-power-screen hidden>
+  <button type="button" class="power-screen__switch" data-action="power-on" aria-label="Turn on the computer">
+    <span class="power-screen__hint">
+      <span class="power-screen__icon" aria-hidden="true">⏻</span>
+      Turn on computer
+    </span>
+  </button>
+</div>
+
+<style>
+  .power-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 32;
+    background: radial-gradient(ellipse at 40% 35%, #10151f 0%, #050608 70%);
+    font-family: var(--os-font);
+  }
+
+  /* Tombol tak terlihat seluas layar: klik di mana saja untuk menyalakan */
+  .power-screen__switch {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    color: #c8d2dc;
+  }
+
+  .power-screen__hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.4rem;
+    animation: power-hint 2.4s ease-in-out infinite;
+  }
+
+  .power-screen__icon {
+    font-size: 2.8rem;
+    color: #3fd0bc;
+  }
+
+  .power-screen__switch:hover .power-screen__hint,
+  .power-screen__switch:focus-visible .power-screen__hint {
+    color: #ffffff;
+    animation-play-state: paused;
+  }
+
+  .power-screen__switch:focus-visible {
+    outline: none;
+  }
+
+  @keyframes power-hint {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .power-screen__hint {
+      animation: none;
+    }
+  }
+</style>

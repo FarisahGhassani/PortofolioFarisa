@@ -1,0 +1,207 @@
+---
+// ComputerScreen = seluruh isi layar CRT setelah zoom masuk ke monitor.
+// Posisi & ukurannya mengikuti layar monitor di scene (diatur computer-mode.ts lewat
+// variabel CSS --crt-x, --crt-y, --crt-width, --crt-height), jadi bingkai monitor tetap terlihat.
+//
+// Lapisan dari bawah ke atas:
+//   isi layar (wallpaper + ikon, jendela, taskbar)
+//   → layar login → loading berfoto → layar mati → layar booting
+//   → efek CRT (noise, scanline, garis bergulir)
+// Tahap mana yang tampil diatur oleh src/scripts/computer-mode.ts.
+// Sesekali layar glitch (class is-glitching dari src/scripts/crt-glitch.ts).
+import { desktopShortcuts } from '../../data/desktop';
+import { profile } from '../../data/profile';
+import IntroBoot from '../intro/IntroBoot.astro';
+import BootScreen from './BootScreen.astro';
+import LoginScreen from './LoginScreen.astro';
+import PowerScreen from './PowerScreen.astro';
+import ShortcutLink from './ShortcutLink.astro';
+import StartMenu from './StartMenu.astro';
+import Taskbar from './Taskbar.astro';
+import WindowLayer from './WindowLayer.astro';
+---
+
+<div class="computer-screen" data-computer data-lenis-prevent hidden>
+  <!-- Isi layar: bagian yang ikut bergeser saat glitch -->
+  <div class="computer-screen__content">
+    <div class="computer-screen__desktop os-wallpaper">
+      <h1 class="sr-only">{profile.fullName}'s portfolio</h1>
+      <div class="desktop-icons">
+        {desktopShortcuts.map((shortcut) => <ShortcutLink shortcut={shortcut} variant="desktop" />)}
+      </div>
+    </div>
+
+    <WindowLayer />
+
+    <div class="computer-screen__chrome">
+      <StartMenu />
+      <Taskbar />
+    </div>
+  </div>
+
+  <LoginScreen />
+  <IntroBoot inMonitor />
+  <PowerScreen />
+  <BootScreen />
+
+  <!-- Efek layar tabung -->
+  <div class="crt-noise" aria-hidden="true"></div>
+  <div class="crt-rollbar" aria-hidden="true"></div>
+  <div class="crt-effects" aria-hidden="true"></div>
+</div>
+
+<style>
+  .computer-screen {
+    position: fixed;
+    left: var(--crt-x, 0px);
+    top: var(--crt-y, 0px);
+    width: var(--crt-width, 100vw);
+    height: var(--crt-height, 100dvh);
+    z-index: 40;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--crt-radius, 0px);
+    background: #000000;
+    cursor: url("/cursors/arrow.svg") 1 1, default;
+  }
+
+  .computer-screen :global(button),
+  .computer-screen :global(a) {
+    cursor: url("/cursors/hand.svg") 6 1, pointer;
+  }
+
+  .computer-screen__content {
+    position: absolute;
+    inset: 0;
+    /* Pinggiran warna merah/biru tipis seperti layar tabung yang tidak presisi */
+    text-shadow:
+      0.5px 0 rgb(255 0 60 / 0.25),
+      -0.5px 0 rgb(0 170 255 / 0.25);
+  }
+
+  .computer-screen__desktop {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 6 ikon besar: 2 baris × 3 kolom, di tengah desktop */
+  .desktop-icons {
+    display: grid;
+    grid-template-columns: repeat(3, 10.5rem);
+    align-content: center;
+    justify-content: center;
+    justify-items: center;
+    gap: 1.5rem;
+    height: calc(100% - 2.4rem);
+    padding: 1rem;
+  }
+
+  .computer-screen__chrome {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 20;
+    height: 2.4rem;
+  }
+
+  /* ---------- Efek CRT ---------- */
+
+  /* Noise statis halus yang terus bergerak */
+  .crt-noise {
+    position: absolute;
+    inset: -50%;
+    z-index: 38;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    animation: crt-noise 0.4s steps(4) infinite;
+  }
+
+  @keyframes crt-noise {
+    25% { transform: translate(-3%, 2%); }
+    50% { transform: translate(2%, -3%); }
+    75% { transform: translate(-2%, -1%); }
+  }
+
+  /* Garis terang yang pelan-pelan bergulir dari atas ke bawah */
+  .crt-rollbar {
+    position: absolute;
+    inset-inline: 0;
+    top: -20%;
+    z-index: 39;
+    height: 18%;
+    background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.05), transparent);
+    pointer-events: none;
+    animation: crt-roll 7s linear infinite;
+  }
+
+  @keyframes crt-roll {
+    to { top: 110%; }
+  }
+
+  .crt-effects {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background:
+      /* pantulan kaca di pojok kiri atas */
+      linear-gradient(135deg, rgb(255 255 255 / 0.08) 0%, transparent 35%),
+      /* garis scanline */
+      repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px),
+      /* sudut layar lebih gelap (layar tabung melengkung) */
+      radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.45) 100%);
+    box-shadow: inset 0 0 3rem rgb(0 0 0 / 0.5);
+    animation: crt-flicker 0.15s steps(2) infinite;
+  }
+
+  @keyframes crt-flicker {
+    50% { opacity: 0.93; }
+  }
+
+  /* ---------- Glitch ---------- */
+  .computer-screen:global(.is-glitching) .computer-screen__content {
+    transform: translateX(-6px) skewX(-1.5deg);
+    filter: drop-shadow(3px 0 0 rgb(255 0 60 / 0.6)) drop-shadow(-3px 0 0 rgb(0 200 255 / 0.6)) contrast(1.2);
+  }
+
+  .computer-screen:global(.is-glitching) .crt-rollbar {
+    height: 6%;
+    background: rgb(255 255 255 / 0.25);
+    animation-duration: 0.3s;
+  }
+
+  /* ---------- Layar bersih: saat My Projects di depan (class dari window-manager.ts) ---------- */
+  /* Hanya kedip, noise, scanline, dan glitch yang mati. Font & tampilan retro tetap. */
+  .computer-screen:global(.is-clean-screen) .crt-noise,
+  .computer-screen:global(.is-clean-screen) .crt-rollbar {
+    display: none;
+  }
+
+  .computer-screen:global(.is-clean-screen) .crt-effects {
+    background: radial-gradient(ellipse at center, transparent 72%, rgb(0 0 0 / 0.22) 100%);
+    box-shadow: inset 0 0 1.5rem rgb(0 0 0 / 0.25);
+    animation: none;
+  }
+
+  .computer-screen:global(.is-clean-screen) .computer-screen__content {
+    transform: none;
+    filter: none;
+  }
+
+  @media (max-width: 767px) {
+    .desktop-icons {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem 0.25rem;
+      padding: 0.75rem 0.4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .crt-noise,
+    .crt-rollbar,
+    .crt-effects {
+      animation: none;
+    }
+  }
+</style>

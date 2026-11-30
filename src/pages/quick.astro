@@ -1,0 +1,1843 @@
+---
+// Halaman /quick = Quick View gaya presentasi: aplikasi menggambar di dalam monitor CRT.
+// Urutan cerita:
+//   Start (foto + judul) → Get to know me (summary CV) → Journey (daftar, lalu satu slide per pengalaman)
+//   → Skills → What I've made (+ satu slide per project) → Certificates (satu bingkai per sertifikat) → Contact
+// Isi diambil dari src/data/. Foto pribadi, foto journey & foto sertifikat dibaca otomatis dari
+// SATU folder src/content/photos/ berdasarkan awalan nama file (lihat src/data/photos.ts).
+import { Image } from 'astro:assets';
+import flipPhone from '../assets/scene/spare/flip-phone.png';
+import QuickDeck from '../components/quick/QuickDeck.astro';
+import Slide from '../components/quick/Slide.astro';
+import ToolLogo from '../components/shared/ToolLogo.astro';
+import { journey } from '../data/journey';
+import { photosFor } from '../data/photos';
+import { profile } from '../data/profile';
+import { projects } from '../data/projects';
+import { languages, softSkills, specializations } from '../data/specializations';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// Journey diurutkan per kelompok: Education → Experience → Organization (sertifikat punya slide sendiri)
+const groupOrder = ['education', 'experience', 'organization'] as const;
+const groupLabels: Record<string, string> = {
+  education: 'Education',
+  experience: 'Experience',
+  organization: 'Organization',
+};
+const milestones = groupOrder.flatMap((type) => journey.filter((item) => item.type === type));
+// Hanya sertifikat yang fotonya ada di src/content/certificate/
+const certificates = journey.flatMap((item) => {
+  const photo = item.type === 'certificate' ? photosFor(item.id)[0] : undefined;
+  return photo ? [{ ...item, photo }] : [];
+});
+
+// Index slide (mulai dari 0), dihitung dari jumlah data supaya menu tetap benar kalau data bertambah
+const JOURNEY_INDEX = 2; // slide daftar journey
+const SKILLS_INDEX = JOURNEY_INDEX + 1 + milestones.length;
+const PROJECTS_INDEX = SKILLS_INDEX + 1;
+const CERTIFICATES_INDEX = PROJECTS_INDEX + 1 + projects.length;
+const CONTACT_INDEX = CERTIFICATES_INDEX + 1;
+
+const menuSections = [
+  { label: 'Start', slide: 0 },
+  { label: 'Get to know me', slide: 1 },
+  { label: 'Journey', slide: JOURNEY_INDEX },
+  { label: 'Skills', slide: SKILLS_INDEX },
+  { label: 'Projects', slide: PROJECTS_INDEX },
+  { label: 'Certificates', slide: CERTIFICATES_INDEX },
+  { label: 'Contact', slide: CONTACT_INDEX },
+];
+
+// Layout slide journey dipilih dari jumlah foto supaya tidak monoton:
+//   0 foto → "type" (judul besar + poin bernomor),
+//   1-2 foto → "hero" (foto besar di kiri) dan "hero-flip" (foto besar di kanan) bergantian,
+//   3+ foto → "collage" (mozaik di kiri) dan "strip" (deretan foto di atas) bergantian
+let heroCount = 0;
+let multiPhotoCount = 0;
+const journeySlides = milestones.map((item, index) => {
+  const photos = photosFor(`journey-${item.id}`).slice(0, 4); // maks 4 foto per slide
+  const layout =
+    photos.length === 0
+      ? 'type'
+      : photos.length < 3
+        ? heroCount++ % 2 === 0 ? 'hero' : 'hero-flip'
+        : multiPhotoCount++ % 2 === 0 ? 'collage' : 'strip';
+  const logo = photosFor(`logo-${item.id}`)[0]; // logo tanpa latar, hiasan di samping judul
+  const placeName = item.name ?? item.place.split(',')[0];
+  return { item, photos, logo, layout, placeName, slide: JOURNEY_INDEX + 1 + index };
+});
+
+// Isi slide daftar journey: satu kolom per kelompok, diklik langsung lompat ke slide-nya
+// (sertifikat tidak ikut karena punya slide sendiri)
+const journeyGroups = groupOrder.map((type) => ({
+  label: groupLabels[type],
+  entries: journeySlides.filter((entry) => entry.item.type === type),
+}));
+
+const university = journey.find((item) => item.type === 'education')?.place.split(',')[0];
+
+// Bintang kelap-kelip ala Y2K di halaman Start: posisi, ukuran, jeda animasi
+const sparkles = [
+  'left: 3%; top: 6%; --size: 2.4rem; --delay: 0s;',
+  'left: 34%; top: 3%; --size: 1.2rem; --delay: 0.8s;',
+  'left: 40%; top: 52%; --size: 1.7rem; --delay: 1.4s;',
+  'right: 5%; top: 5%; --size: 2.8rem; --delay: 0.4s;',
+  'right: 24%; top: 22%; --size: 1.1rem; --delay: 1.1s;',
+  'right: 3%; bottom: 20%; --size: 1.9rem; --delay: 0.6s;',
+  'left: 52%; bottom: 6%; --size: 1.3rem; --delay: 1.7s;',
+  'left: 8%; bottom: 16%; --size: 1.5rem; --delay: 1s;',
+];
+
+// Warna label soft skill, bergantian
+const noteColors = ['#fff3b0', '#ffd6ec', '#d6e8ff', '#d4f5e4'];
+---
+
+<BaseLayout title={`${profile.fullName} | Quick View`} description={profile.shortBio}>
+  <QuickDeck sections={menuSections}>
+    <!-- Start: foto besar + judul, bintang kelap-kelip -->
+    <Slide label="Start">
+      <div class="cover">
+        <!-- Bentuk bintang dipakai ulang lewat <use> -->
+        <svg class="sparkle-defs" aria-hidden="true">
+          <defs>
+            <linearGradient id="sparkle-fill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="0.5" stop-color="#bfe0ff" />
+              <stop offset="1" stop-color="#ff9fd0" />
+            </linearGradient>
+            <symbol id="sparkle" viewBox="0 0 24 24">
+              <path d="M12 .5C12.8 7.6 16.4 11.2 23.5 12C16.4 12.8 12.8 16.4 12 23.5C11.2 16.4 7.6 12.8.5 12C7.6 11.2 11.2 7.6 12 .5Z" fill="url(#sparkle-fill)" stroke="#1b1f3b" stroke-width="0.9" />
+            </symbol>
+          </defs>
+        </svg>
+        {sparkles.map((style) => (
+          <svg class="sparkle" style={style} aria-hidden="true"><use href="#sparkle" /></svg>
+        ))}
+
+        <Image
+          src={profile.halfBodyPhoto}
+          alt={`Photo of ${profile.fullName}`}
+          class="cover__photo"
+          widths={[400, 800]}
+          sizes="28rem"
+          loading="eager"
+          data-anim
+        />
+
+        <div class="cover__text">
+          <p class="tag" data-anim>{profile.currentStatus}</p>
+          <h1 class="cover__title" data-anim>
+            <span class="chunky chunky--pink">Portfolio</span>
+          </h1>
+          <p class="cover__name" data-anim>{profile.fullName}, S.Kom.</p>
+          <div class="cover__buttons" data-anim>
+            <a class="gem gem--pink" href="#2" data-deck-go="1">Start</a>
+            <a class="gem gem--blue" href="/">Close</a>
+          </div>
+        </div>
+      </div>
+    </Slide>
+
+    <!-- Get to know me: dibuka dengan summary CV, motto & info dasar tidak ditonjolkan -->
+    <Slide label="Get to know me">
+      <div class="about">
+        <h2 class="chunky chunky--blue slide-title about__title" data-anim>Get to know me</h2>
+        <div class="about__cards">
+          <div class="glass" data-anim>
+            <p class="label about__label">Professional summary</p>
+            <p class="about__text">{profile.summary}</p>
+            <p class="about__how"><strong>How I work:</strong> {profile.howIWork}</p>
+          </div>
+          <div class="about__why" data-anim>
+            <p class="label about__label">Why IT</p>
+            <p>{profile.whyIT}</p>
+          </div>
+        </div>
+
+        <figure class="about__photo" data-anim>
+          <Image src={profile.formalCutoutPhoto} alt={`Photo of ${profile.fullName}`} widths={[480, 710]} sizes="26rem" loading="eager" />
+        </figure>
+
+        <div class="about__extra" data-anim>
+          <dl class="about__facts">
+            <div><dt>Based in</dt><dd>{profile.location}</dd></div>
+            {university && <div><dt>Studied at</dt><dd>{university}</dd></div>}
+            <div><dt>Hobby</dt><dd>{profile.hobbies.join(', ')}</dd></div>
+          </dl>
+          <p class="about__motto"><strong>"{profile.motto}"</strong> {profile.mottoLine}</p>
+        </div>
+      </div>
+    </Slide>
+
+    <!-- Journey (1): daftar semua pengalaman per kelompok -->
+    <Slide label="Journey" full>
+      <div class="journey-map">
+        <h2 class="chunky chunky--blue journey-map__title" data-anim>My journey</h2>
+        {journeyGroups.map((group, index) => (
+          <section class:list={['journey-group', `journey-group--${index + 1}`]} data-anim>
+            <h3 class="journey-group__label"><span>{String(index + 1).padStart(2, '0')}</span>{group.label}</h3>
+            <ul class="journey-group__list">
+              {group.entries.map((entry) => (
+                <li>
+                  <a class="journey-entry" href={`#${entry.slide + 1}`} data-deck-go={entry.slide}>
+                    {entry.photos[0] && <Image src={entry.photos[0].src} alt="" class="journey-entry__thumb" widths={[320, 640]} sizes="18rem" loading="eager" />}
+                    <span class="journey-entry__text">
+                      <span class="journey-entry__title">{entry.placeName}</span>
+                      <span class="journey-entry__detail">{entry.item.title}</span>
+                      <span class="journey-entry__period">{entry.item.period}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Slide>
+
+    <!-- Journey (2): satu slide per pengalaman, layout berbeda-beda (lihat journeySlides) -->
+    {journeySlides.map(({ item, photos, logo, layout, placeName }) => (
+      <Slide label={`Journey: ${placeName}`} full>
+        <div class:list={['jd', `jd--${layout}`, { 'jd--hero': layout === 'hero-flip' }]}>
+          <div class="jd__head" data-anim>
+            <p class="jd__kicker"><span>{groupLabels[item.type]}</span>{item.period}</p>
+            <h2 class="chunky chunky--blue jd__title">{placeName}</h2>
+            <p class="jd__role">{item.title}</p>
+            <p class="jd__place">{item.place}</p>
+          </div>
+
+          <ol class="jd__points">
+            {item.points.map((point) => <li data-pop>{point}</li>)}
+          </ol>
+
+          {photos.length > 0 && (
+            <div class="jd__photos" data-anim>
+              {photos.map((photo, index) => (
+                <figure class="jd__frame">
+                  <span class="jd__bar" aria-hidden="true">{item.id}-{index + 1}.jpg</span>
+                  <Image src={photo.src} alt={photo.caption} widths={[480, 960]} sizes="(max-width: 767px) 90vw, 30rem" loading="eager" />
+                </figure>
+              ))}
+              {logo && <Image src={logo.src} alt="" class:list={['jd__logo', { 'jd__logo--wide': logo.src.width > logo.src.height * 2 }]} height={logo.src.height} loading="eager" />}
+            </div>
+          )}
+        </div>
+      </Slide>
+    ))}
+
+    <!-- Skills: kartu ringkas, tanpa penjelasan panjang -->
+    <Slide label="Skills">
+      <div class="skills">
+        <section>
+          <h2 class="chunky chunky--blue slide-title" data-anim>Skills</h2>
+          <ul class="glass skill-list" data-anim>
+            {specializations.map((specialization) => (
+              <li class="skill-row">
+                <p class="skill-row__name">{specialization.title}</p>
+                <ul class="chip-row">
+                  {specialization.tools.map((tool) => (
+                    <li class="tool-pill"><ToolLogo name={tool} />{tool}</li>
+                  ))}
+                  {specialization.methods.map((method) => <li class="chip">{method}</li>)}
+                </ul>
+              </li>
+            ))}
+            <li class="skill-row">
+              <p class="skill-row__name">Languages</p>
+              <ul class="chip-row">
+                {languages.map((language) => (
+                  <li class="chip"><strong>{language.name}</strong>, {language.level}</li>
+                ))}
+              </ul>
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="chunky chunky--pink slide-title" data-anim>Core soft skills</h2>
+          <ul class="glass soft-list" data-anim>
+            {softSkills.map((skill, index) => (
+              <li class="soft-tile" style={`--note:${noteColors[index % noteColors.length]}`}>{skill.title}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </Slide>
+
+    <!-- What I've made -->
+    <Slide label="What I've made">
+      <h2 class="chunky chunky--blue slide-title" data-anim>What I've made</h2>
+      <ul class="project-picks">
+        {projects.map((project, index) => (
+          <li data-anim>
+            <a class="win project-pick" href={`#${PROJECTS_INDEX + index + 2}`} data-deck-go={PROJECTS_INDEX + 1 + index}>
+              <span class="win__bar"><span>{project.slug}</span><span class="win__buttons" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span></span>
+              <span class="win__body project-pick__body">
+                <Image src={project.thumbnail} alt="" class="project-pick__thumb" width={480} height={300} loading="eager" />
+                <span class="project-pick__meta">{project.category}, {project.year}</span>
+                <span class="project-pick__title">{project.title}</span>
+                <span class="project-pick__open">Open the story ▶</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Slide>
+
+    <!-- Satu slide per project: catatan + tumpukan screenshot yang bisa dikocok -->
+    {projects.map((project, index) => {
+      const [, problem, built] = project.description;
+      const shots = project.screenshots?.length
+        ? project.screenshots
+        : [{ image: project.thumbnail, caption: project.title }];
+
+      return (
+        <Slide label={project.title}>
+          <div class:list={['case', { 'case--flip': index % 2 === 1 }]}>
+            <div class="win case__notes" data-anim>
+              <p class="win__bar"><span>{project.slug}.txt</span><span class="win__buttons" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span></p>
+              <div class="win__body">
+                <p class="tag">{project.category}, {project.year}</p>
+                <h2 class="chunky chunky--blue case__title">{project.title}</h2>
+                {problem && <p class="label">The problem</p>}
+                {problem && <p class="case__text">{problem}</p>}
+                {built && <p class="label">What I did</p>}
+                {built && <p class="case__text">{built}</p>}
+                {project.result && <p class="case__result"><strong>Result:</strong> {project.result}</p>}
+                <div class="link-row">
+                  <a class="gem gem--pink gem--small" href={`/projects/${project.slug}`}>Full case study</a>
+                  {project.links.github && <a class="classic-button" href={project.links.github} target="_blank" rel="noopener">GitHub ↗</a>}
+                  {project.links.demo && <a class="classic-button" href={project.links.demo} target="_blank" rel="noopener">Live demo ↗</a>}
+                </div>
+                {project.demoNote && <p class="case__note">{project.demoNote}</p>}
+              </div>
+            </div>
+
+            <!-- Kartu terakhir di DOM = paling atas, jadi urutan dibalik supaya screenshot pertama di atas.
+                 loading eager: gambar di slide tersembunyi tidak diunduh kalau lazy. -->
+            <div class="shots" data-anim>
+              <button type="button" class="shot-stack" data-shot-stack aria-label={`Show the next screenshot of ${project.title}`}>
+                {[...shots].reverse().map((shot) => (
+                  <figure class="win shot" data-shot data-caption={shot.caption}>
+                    <span class="win__bar"><span>{shot.caption}</span><span class="win__buttons" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span></span>
+                    <Image src={shot.image} alt={shot.caption} class="shot__image" widths={[640, 1280]} sizes="(max-width: 767px) 90vw, 36rem" loading="eager" />
+                  </figure>
+                ))}
+              </button>
+              <p class="shots__info">
+                <span class="shots__count" data-shot-count></span>
+                <span data-shot-caption aria-live="polite"></span>
+              </p>
+              {shots.length > 1 && <p class="shots__hint">Click the stack to shuffle the screenshots</p>}
+              <ul class="chip-row shots__stack-list" aria-label="Tech stack">
+                {project.techStack.map((tech) => <li class="chip">{tech}</li>)}
+              </ul>
+            </div>
+          </div>
+        </Slide>
+      );
+    })}
+
+    <!-- Certificates: judul + foto tiap sertifikat dalam kisi 3 kolom -->
+    <Slide label="Certificates">
+      <ul class="certs">
+        <li class="certs__title"><h2 class="chunky chunky--pink slide-title" data-anim>Certificates</h2></li>
+        {certificates.map((certificate) => (
+          <li class="cert" data-anim>
+            <Image src={certificate.photo.src} alt={`Certificate: ${certificate.title}`} class="cert__image" widths={[480, 960]} sizes="17rem" loading="eager" />
+            <p class="cert__title">{certificate.title}</p>
+            <p class="cert__meta">{certificate.place}, {certificate.period}</p>
+          </li>
+        ))}
+      </ul>
+    </Slide>
+
+    <!-- Contact: satu kartu sederhana berisi email & logo sosial media -->
+    <Slide label="Contact">
+      <!-- HP setinggi kartu, menumpuk sedikit di sisi kiri kartu -->
+      <div class="contact" data-anim>
+        <div class="contact__phone">
+          <Image src={flipPhone} alt="" widths={[400, 800]} sizes="16rem" loading="eager" />
+        </div>
+        <div class="glass contact__card">
+          <h2 class="chunky chunky--blue contact__title">Let's talk</h2>
+          <p class="contact__intro">Feel free to reach out for opportunities or a quick chat.</p>
+
+          <p class="label">Email</p>
+          <div class="contact__email">
+            <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            <button type="button" class="classic-button" data-copy-text={profile.email}>Copy</button>
+          </div>
+
+          <p class="label">Find me on</p>
+          <ul class="socials">
+            {profile.socials.map((social) => (
+              <li>
+                <a class="social" href={social.url} target="_blank" rel="noopener">
+                  <span class="social__logo">
+                    {social.label === 'LinkedIn' ? <span class="social__linkedin" aria-hidden="true">in</span> : <ToolLogo name={social.label} />}
+                  </span>
+                  <span>{social.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <div class="link-row">
+            <a class="gem gem--pink gem--small" href={profile.resumeUrl} download>Download CV</a>
+            <a class="classic-button" href="/">Back to the desk</a>
+          </div>
+        </div>
+      </div>
+    </Slide>
+  </QuickDeck>
+</BaseLayout>
+
+<style>
+  /* =========================================================
+     Gaya isi slide. Panel & jendela mengikuti OS di dalam monitor (os-ui.css),
+     judul chunky 3D gaya "press start", --accent bisa diganti dari palet warna.
+     ========================================================= */
+
+  /* ---------- Judul chunky 3D ---------- */
+  .chunky {
+    display: inline-block;
+    width: fit-content;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+    -webkit-text-stroke: 0.045em #1b1f3b;
+    paint-order: stroke fill;
+    /* bayangan bertumpuk = efek timbul 3D */
+    filter:
+      drop-shadow(0.03em 0.03em 0 #1b1f3b)
+      drop-shadow(0.03em 0.03em 0 #1b1f3b)
+      drop-shadow(0.03em 0.03em 0 #1b1f3b)
+      drop-shadow(0.05em 0.07em 0 rgb(27 31 59 / 0.35));
+    transform: skewX(-8deg);
+  }
+
+  .chunky--blue {
+    background-image: linear-gradient(180deg, #d9efff 0%, #6fb2ff 40%, #1f5be0 52%, #3d86ff 78%, #a9d4ff 100%);
+  }
+
+  .chunky--pink {
+    background-image: linear-gradient(180deg, #ffe0f1 0%, #ff86c9 40%, #e8338f 52%, #ff5fb4 78%, #ffc2e3 100%);
+  }
+
+  .slide-title {
+    margin-bottom: 1rem;
+    font-size: clamp(1.5rem, 3vw, 2.4rem);
+  }
+
+  .tag {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    padding: 0.1rem 0.55rem;
+    border: 2px solid #1b1f3b;
+    background: #fff3b0;
+    font-family: var(--os-font);
+    font-size: 0.85rem;
+  }
+
+  .label {
+    margin: 0.6rem 0 0.25rem;
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Tombol ---------- */
+
+  /* Tombol abu-abu timbul seperti di OS monitor */
+  .classic-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.85rem;
+    border: 2px solid;
+    border-color: var(--os-light) var(--os-dark) var(--os-dark) var(--os-light);
+    background: var(--os-face);
+    box-shadow: inset -1px -1px var(--os-shadow), inset 1px 1px #dfe2e5;
+    color: var(--os-text);
+    font-family: var(--os-font);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .classic-button:active {
+    border-color: var(--os-dark) var(--os-light) var(--os-light) var(--os-dark);
+    box-shadow: inset 1px 1px var(--os-shadow);
+  }
+
+  .classic-button:focus-visible {
+    outline: 1px dotted var(--os-dark);
+    outline-offset: -5px;
+  }
+
+  /* ---------- Jendela kecil (sama dengan jendela OS di monitor) ---------- */
+  .win {
+    display: block;
+    padding: 3px;
+    border: 2px solid;
+    border-color: #dfe2e5 var(--os-dark) var(--os-dark) #dfe2e5;
+    background: var(--os-face);
+    box-shadow:
+      inset -1px -1px var(--os-shadow),
+      inset 1px 1px var(--os-light),
+      4px 4px 0 rgb(27 31 59 / 0.25);
+    color: var(--os-text);
+  }
+
+  .win__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: 1.45rem;
+    padding: 0 0.15rem 0 0.4rem;
+    background: linear-gradient(90deg, var(--os-title-from), var(--os-title-to));
+    color: #ffffff;
+    font-family: var(--os-font);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .win__bar > span:first-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .win__buttons {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+
+  .win__buttons i {
+    display: grid;
+    place-items: center;
+    width: 1.05rem;
+    height: 0.95rem;
+    border: 2px solid;
+    border-color: var(--os-light) var(--os-dark) var(--os-dark) var(--os-light);
+    background: var(--os-face);
+    color: var(--os-text);
+    font-size: 0.7rem;
+    font-style: normal;
+    line-height: 1;
+  }
+
+  /* Isi jendela: putih tenggelam */
+  .win__body {
+    display: block;
+    margin-top: 3px;
+    padding: 0.8rem 0.95rem 0.95rem;
+    border: 2px solid;
+    border-color: var(--os-shadow) var(--os-light) var(--os-light) var(--os-shadow);
+    background: #ffffff;
+  }
+
+  /* Panel putih transparan membulat (seperti panel aksesori di referensi) */
+  .glass {
+    padding: 1rem;
+    border: 2px solid rgb(255 255 255 / 0.9);
+    border-radius: 22px;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: 0 8px 24px rgb(120 60 140 / 0.18);
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .chip {
+    padding: 0.12rem 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, #ffffff);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 8%, #ffffff);
+    color: #1b1f3b;
+    font-size: 0.8rem;
+  }
+
+  .link-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+  }
+
+  /* ---------- Start ---------- */
+  .cover {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: end;
+    gap: clamp(0.5rem, 2vw, 1.5rem);
+  }
+
+  .sparkle-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  /* Bintang empat sudut ala Y2K, membesar-mengecil bergantian */
+  .sparkle {
+    position: absolute;
+    z-index: 0;
+    width: var(--size);
+    height: var(--size);
+    pointer-events: none;
+    animation: twinkle 1.8s ease-in-out var(--delay) infinite alternate;
+  }
+
+  @keyframes twinkle {
+    from {
+      opacity: 0.35;
+      scale: 0.5;
+      rotate: 0deg;
+    }
+
+    to {
+      opacity: 1;
+      scale: 1;
+      rotate: 25deg;
+    }
+  }
+
+  .cover__photo {
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(var(--screen-h) - 14rem);
+    mask-image: linear-gradient(to bottom, #000 85%, transparent 100%);
+  }
+
+  .cover__text {
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    display: grid;
+    justify-items: start;
+  }
+
+  /* Ukuran ikut lebar monitor supaya kata PORTFOLIO selalu muat satu baris */
+  .cover__title {
+    font-size: min(4.2rem, calc(var(--screen-w) * 0.06));
+  }
+
+  .cover__name {
+    margin-top: 1rem;
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 1.7vw, 1.35rem);
+    font-weight: 700;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .cover__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
+  }
+
+  /* ---------- Get to know me ---------- */
+  /* Bingkai foto sebaris dengan kartu, jadi tingginya selalu sama dengan kedua kartu di kiri */
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-areas:
+      "title ."
+      "cards photo"
+      "extra extra";
+    gap: 0 clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .about__title {
+    grid-area: title;
+    margin-bottom: 0.7rem;
+  }
+
+  .about__cards {
+    grid-area: cards;
+  }
+
+  .about__cards .glass {
+    padding: 0.7rem 1rem;
+  }
+
+  .about__label {
+    margin-top: 0;
+  }
+
+  .about__text {
+    font-size: 0.84rem;
+    line-height: 1.42;
+  }
+
+  .about__how {
+    margin-top: 0.45rem;
+    font-size: 0.86rem;
+  }
+
+  /* Kartu Why IT: kertas kuning bergaris tegas, beda dari kartu summary */
+  .about__why {
+    margin-top: 0.7rem;
+    padding: 0.5rem 1rem 0.6rem;
+    border: 2px solid #1b1f3b;
+    background: #fff6c9;
+    box-shadow: 4px 4px 0 var(--accent);
+    font-size: 0.84rem;
+    line-height: 1.42;
+  }
+
+  /* Foto "keluar bingkai": kepala melewati tepi atas, sisi & bawah dipotong bingkai supaya badan tidak menggantung */
+  .about__photo {
+    position: relative;
+    grid-area: photo;
+    min-height: 16rem;
+    border-radius: 14px;
+    box-shadow: 6px 6px 0 #1b1f3b;
+  }
+
+  .about__photo::before,
+  .about__photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid #1b1f3b;
+    border-radius: 14px;
+  }
+
+  .about__photo::before {
+    background:
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.35) 0 2px, transparent 2px 14px),
+      linear-gradient(160deg, #ff9fd0 0%, #c9a0ff 55%, #8fb4ff 100%);
+  }
+
+  /* Garis bingkai di depan badan, kecuali sisi atas (kepala ada di depannya) */
+  .about__photo::after {
+    border-top-color: transparent;
+  }
+
+  .about__photo :global(img) {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    height: calc(100% + 3rem);
+    translate: -50% 0;
+    /* potong tepat selebar bingkai 17rem, atas dibiarkan */
+    clip-path: inset(0 calc((100% - 17rem) / 2) 0 round 0 0 14px 14px);
+  }
+
+  .about__extra {
+    grid-area: extra;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.5rem;
+    margin-top: 0.9rem;
+    color: #3a3f5c;
+    font-size: 0.82rem;
+  }
+
+  .about__motto strong {
+    color: var(--accent);
+  }
+
+  .about__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.5rem;
+  }
+
+  .about__facts dt {
+    display: inline;
+    font-weight: 700;
+  }
+
+  .about__facts dt::after {
+    content: ": ";
+  }
+
+  .about__facts dd {
+    display: inline;
+  }
+
+  /* ---------- Journey (1): daftar per kelompok ---------- */
+  /* Tiga kolom: Education, Experience, Organization. Tiap item = kartu foto yang bisa diklik */
+  .journey-map {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.9rem 1.2rem;
+    height: 100%;
+  }
+
+  .journey-map__title {
+    grid-column: 1 / -1;
+    font-size: clamp(1.5rem, 3vw, 2.4rem);
+  }
+
+  .journey-group {
+    --group: #ff3fa4;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 0;
+  }
+
+  .journey-group--2 {
+    --group: #2f6bff;
+  }
+
+  .journey-group--3 {
+    --group: #8a4fff;
+  }
+
+  .journey-group__label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  /* Nomor kelompok dalam kotak pixel */
+  .journey-group__label span {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    background: var(--group);
+    box-shadow: 2px 2px 0 #1b1f3b;
+    color: #ffffff;
+    font-size: 0.8rem;
+  }
+
+  .journey-group__list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.8rem;
+    min-height: 0;
+  }
+
+  .journey-group__list li {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Kartu: foto mengisi sisa tinggi, teks di bawah */
+  .journey-entry {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border: 3px solid #1b1f3b;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 5px 5px 0 var(--group);
+    transition: translate 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .journey-entry:hover,
+  .journey-entry:focus-visible {
+    translate: -2px -3px;
+    box-shadow: 8px 8px 0 var(--group);
+    outline: none;
+  }
+
+  .journey-entry__thumb {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border-bottom: 3px solid #1b1f3b;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  .journey-entry__text {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.55rem 0.7rem 0.65rem;
+  }
+
+  .journey-entry__title {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .journey-entry__detail {
+    color: #3a3f5c;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  .journey-entry__period {
+    color: var(--group);
+    font-family: var(--os-font);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  /* ---------- Journey (2): satu slide per pengalaman ---------- */
+  /* Markup sama untuk semua layout (judul, isi, foto); posisinya diatur grid-template-areas */
+  .jd {
+    display: grid;
+    gap: 0.9rem clamp(1.25rem, 3vw, 2.5rem);
+    height: 100%;
+  }
+
+  /* Baris kosong pengatur posisi tidak perlu jarak */
+  .jd--hero,
+  .jd--collage {
+    row-gap: 0;
+  }
+
+  .jd__head {
+    grid-area: head;
+    align-self: end;
+    max-width: 30rem;
+  }
+
+  .jd__photos {
+    grid-area: photos;
+    min-height: 0;
+  }
+
+  /* Foto besar di kiri, teks di kanan. Baris kosong atas-bawah membuat teks di tengah secara vertikal */
+  .jd--hero {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "photos ."
+      "photos head"
+      "photos body"
+      "photos .";
+  }
+
+  /* Versi cermin: foto besar di kanan */
+  .jd--hero-flip {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    grid-template-areas:
+      ". photos"
+      "head photos"
+      "body photos"
+      ". photos";
+  }
+
+  /* Deretan foto di atas, judul kiri & isi kanan di bawah */
+  .jd--strip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "photos photos"
+      "head body";
+  }
+
+  .jd--strip .jd__head {
+    align-self: start;
+  }
+
+  /* Mozaik foto di kiri, teks di kanan */
+  .jd--collage {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "photos ."
+      "photos head"
+      "photos body"
+      "photos .";
+  }
+
+  /* Tanpa foto: judul besar di kiri, isi di kanan */
+  .jd--type {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "head body";
+    align-items: center;
+  }
+
+  .jd--type .jd__head,
+  .jd--type .jd__points {
+    align-self: center;
+  }
+
+  /* Logo tempat = stiker besar menindih sudut foto yang menghadap teks, bergoyang pelan */
+  .jd__logo {
+    position: absolute;
+    right: -1.6rem;
+    top: -3rem;
+    z-index: 2;
+    width: auto;
+    height: 7.5rem;
+    filter:
+      drop-shadow(3px 0 0 #ffffff) drop-shadow(-3px 0 0 #ffffff)
+      drop-shadow(0 3px 0 #ffffff) drop-shadow(0 -3px 0 #ffffff)
+      drop-shadow(4px 5px 0 rgb(27 31 59 / 0.3));
+    animation: sticker-sway 2.6s ease-in-out infinite alternate;
+  }
+
+  /* Logo memanjang (wordmark): pakai lempeng putih supaya terbaca di atas foto */
+  .jd__logo--wide {
+    right: auto;
+    left: -2rem;
+    top: auto;
+    bottom: 1.6rem;
+    height: auto;
+    width: 12rem;
+    padding: 0.8rem 1rem;
+    border: 3px solid #1b1f3b;
+    background: #ffffff;
+    box-shadow: 5px 5px 0 var(--accent);
+    filter: none;
+  }
+
+  @keyframes sticker-sway {
+    from {
+      rotate: -7deg;
+      translate: 0 0;
+    }
+
+    to {
+      rotate: 4deg;
+      translate: 0 -0.4rem;
+    }
+  }
+
+  /* Tipografi: kicker kecil, judul chunky, peran besar, tempat kecil */
+  .jd__kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+    margin-bottom: 0.5rem;
+    color: #5b6078;
+    font-family: var(--os-font);
+    font-size: 0.9rem;
+  }
+
+  .jd__kicker span {
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .jd__title {
+    margin-bottom: 0.6rem;
+    font-size: min(2.3rem, calc(var(--screen-w) * 0.03));
+    line-height: 1.1;
+  }
+
+  .jd__role {
+    font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .jd__place {
+    margin-top: 0.15rem;
+    color: #5b6078;
+    font-size: 0.85rem;
+  }
+
+  /* Poin tanpa kotak: nomor pixel warna-warni yang disambung garis putus-putus.
+     Tiap poin muncul satu per satu (data-pop, lihat src/scripts/quick-deck.ts) */
+  .jd__points {
+    grid-area: body;
+    align-self: start;
+    display: grid;
+    gap: 0.85rem;
+    max-width: 33rem;
+    counter-reset: point;
+  }
+
+  .jd--hero .jd__points,
+  .jd--collage .jd__points {
+    margin-top: 1.1rem;
+  }
+
+  .jd__points li {
+    --tile: #ff3fa4;
+    position: relative;
+    min-height: 2.1rem;
+    padding-left: 3.1rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    counter-increment: point;
+  }
+
+  .jd__points li:nth-child(4n + 2) {
+    --tile: #2f6bff;
+  }
+
+  .jd__points li:nth-child(4n + 3) {
+    --tile: #8a4fff;
+  }
+
+  .jd__points li:nth-child(4n) {
+    --tile: #14a3a3;
+  }
+
+  .jd__points li::before {
+    content: counter(point);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 2px solid #1b1f3b;
+    background: var(--tile);
+    box-shadow:
+      inset 3px 3px 0 rgb(255 255 255 / 0.45),
+      inset -3px -3px 0 rgb(27 31 59 / 0.3),
+      3px 3px 0 #1b1f3b;
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .jd__points li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 0.95rem;
+    top: 2.5rem;
+    bottom: -0.75rem;
+    border-left: 3px dotted var(--tile);
+  }
+
+  /* ---------- Bingkai foto: beda gaya tiap layout ---------- */
+  .jd__frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .jd__frame :global(img) {
+    display: block;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  /* Title bar hanya dipakai bingkai jendela (hero) */
+  .jd__bar {
+    display: none;
+  }
+
+  /* Foto tidak memenuhi tinggi slide, cukup di tengah */
+  .jd--hero .jd__photos,
+  .jd--collage .jd__photos {
+    align-self: center;
+    height: 82%;
+  }
+
+  /* hero: foto utama di dalam jendela penampil gambar */
+  .jd--hero .jd__photos {
+    position: relative;
+  }
+
+  .jd--hero .jd__frame:first-child {
+    height: 100%;
+    padding: 3px;
+    border: 2px solid;
+    border-color: #dfe2e5 var(--os-dark) var(--os-dark) #dfe2e5;
+    background: var(--os-face);
+    box-shadow: inset -1px -1px var(--os-shadow), 6px 6px 0 rgb(27 31 59 / 0.25);
+  }
+
+  .jd--hero .jd__frame:first-child .jd__bar {
+    display: block;
+    height: 1.45rem;
+    margin-bottom: 3px;
+    padding: 0 0.45rem;
+    background: linear-gradient(90deg, var(--os-title-from), var(--os-title-to));
+    color: #ffffff;
+    font-family: var(--os-font);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.45rem;
+  }
+
+  /* foto kedua: foto kecil miring menempel di pojok */
+  .jd--hero .jd__frame:nth-child(2) {
+    position: absolute;
+    right: -1.25rem;
+    bottom: -0.75rem;
+    width: 40%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 4px solid #ffffff;
+    box-shadow: 0 0 0 2px #1b1f3b, 4px 5px 0 var(--accent);
+    rotate: 4deg;
+  }
+
+  .jd--hero-flip .jd__frame:nth-child(2) {
+    right: auto;
+    left: -1.25rem;
+  }
+
+  /* strip: foto bergaris tepi tegas dengan bayangan warna aksen */
+  .jd--strip .jd__photos {
+    display: flex;
+    justify-content: center;
+    gap: 1.1rem;
+    padding: 0.4rem 0.6rem 0.4rem 0.2rem;
+  }
+
+  .jd--strip .jd__frame {
+    flex: 1;
+    max-width: 15rem;
+    overflow: hidden;
+    border: 3px solid #1b1f3b;
+    border-radius: 6px;
+    box-shadow: 6px 6px 0 var(--accent);
+  }
+
+  .jd--strip .jd__frame:nth-child(odd) {
+    rotate: -1.5deg;
+  }
+
+  .jd--strip .jd__frame:nth-child(even) {
+    rotate: 1.5deg;
+    translate: 0 0.5rem;
+  }
+
+  /* collage: foto berbingkai putih, miring bergantian */
+  .jd--collage .jd__photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 0.9rem;
+    padding: 0.4rem;
+  }
+
+  .jd--collage .jd__frame {
+    overflow: hidden;
+    border: 4px solid #ffffff;
+    box-shadow: 0 0 0 2px #1b1f3b, 5px 5px 0 rgb(27 31 59 / 0.25);
+  }
+
+  .jd--collage .jd__frame:first-child {
+    grid-column: 1 / -1;
+    rotate: -1deg;
+  }
+
+  .jd--collage .jd__frame:nth-child(2) {
+    rotate: -2.5deg;
+  }
+
+  .jd--collage .jd__frame:nth-child(3) {
+    rotate: 2deg;
+  }
+
+  /* ---------- Certificates ---------- */
+  /* Kisi 3 kolom: sel pertama judul, sisanya foto sertifikat + caption */
+  .certs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem 1.4rem;
+  }
+
+  .certs__title {
+    align-self: center;
+  }
+
+  .certs__title .slide-title {
+    font-size: min(1.75rem, calc(var(--screen-w) * 0.026)); /* satu baris selebar kolom */
+  }
+
+  .cert__image {
+    display: block;
+    width: 100%;
+    height: calc(var(--screen-h) * 0.215);
+    border: 3px solid #1b1f3b;
+    background: #ffffff;
+    box-shadow: 5px 5px 0 var(--accent);
+    object-fit: contain;
+  }
+
+  .cert:nth-child(even) .cert__image {
+    box-shadow: 5px 5px 0 #2f6bff;
+  }
+
+  .cert__title {
+    margin-top: 0.6rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .cert__meta {
+    color: #5b6078;
+    font-size: 0.76rem;
+  }
+
+  /* ---------- Skills ---------- */
+  .skills {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(1.25rem, 3vw, 2.25rem);
+  }
+
+  .skill-list {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.85rem 1rem;
+  }
+
+  /* Nama bidang di kiri, tool & method di kanan supaya ringkas */
+  .skill-row {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .skill-row + .skill-row {
+    padding-top: 0.4rem;
+    border-top: 1px dashed rgb(27 31 59 / 0.2);
+  }
+
+  .skill-row__name {
+    color: #1f4fd8;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  /* Tool dengan logo kecil, method cukup chip biasa */
+  .tool-pill {
+    --logo-size: 1rem;
+    --card-color: #8a4fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.55rem 0.15rem 0.35rem;
+    border: 2px solid;
+    border-color: var(--os-light) var(--os-dark) var(--os-dark) var(--os-light);
+    background: #ffffff;
+    font-size: 0.8rem;
+  }
+
+  /* Kolom kiri & kanan sama tinggi: judul di atas, kartu mengisi sisa tinggi */
+  .skills > section {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .skills > section > .glass {
+    flex: 1;
+  }
+
+  .soft-list {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: 0.45rem;
+  }
+
+  .soft-tile {
+    display: grid;
+    place-items: center;
+    padding: 0.3rem 0.75rem;
+    border: 2px solid #1b1f3b;
+    background: var(--note);
+    box-shadow: 3px 3px 0 rgb(27 31 59 / 0.25);
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  /* Zig-zag kiri kanan */
+  .soft-tile:nth-child(odd) {
+    rotate: -1.5deg;
+    margin-right: 1.25rem;
+  }
+
+  .soft-tile:nth-child(even) {
+    rotate: 1.5deg;
+    margin-left: 1.25rem;
+  }
+
+  /* ---------- What I've made ---------- */
+  .project-picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem;
+  }
+
+  .project-picks li:nth-child(3n + 1) .project-pick {
+    rotate: -2deg;
+  }
+
+  .project-picks li:nth-child(3n) .project-pick {
+    rotate: 2deg;
+  }
+
+  .project-pick {
+    height: 100%;
+    transition: rotate 0.2s ease, translate 0.2s ease;
+  }
+
+  .project-picks .project-pick:hover,
+  .project-picks .project-pick:focus-visible {
+    rotate: 0deg;
+    translate: 0 -6px;
+    outline: none;
+  }
+
+  .project-pick__body {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.4rem 0.4rem 0.7rem;
+  }
+
+  .project-pick__thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 0.3rem;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .project-pick__meta {
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .project-pick__title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .project-pick__open {
+    color: #1f4fd8;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  /* ---------- Slide project ---------- */
+  .case {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+  }
+
+  .case--flip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .case--flip .shots {
+    order: -1;
+  }
+
+  .case__notes .win__body {
+    padding: 0.65rem 0.85rem 0.8rem;
+  }
+
+  .case__title {
+    margin-bottom: 0.3rem;
+    font-size: clamp(1.05rem, 1.9vw, 1.5rem);
+  }
+
+  .case__notes .label {
+    margin: 0.35rem 0 0.1rem;
+  }
+
+  .case__text {
+    font-size: 0.78rem;
+    line-height: 1.36;
+  }
+
+  .case__result {
+    margin-top: 0.55rem;
+    padding: 0.4rem 0.65rem;
+    border-left: 4px solid var(--accent);
+    background: #fff9d9;
+    font-size: 0.8rem;
+  }
+
+  .case__notes .link-row {
+    margin-top: 0.5rem;
+  }
+
+  .case__note {
+    margin-top: 0.4rem;
+    color: #5b6078;
+    font-size: 0.78rem;
+  }
+
+  /* Tumpukan screenshot / foto (dikocok lewat src/scripts/shot-stack.ts) */
+  /* min-width 0: isi kolom (caption panjang, label) tidak boleh melebarkan kolom keluar kanvas */
+  .shots,
+  .case__notes {
+    min-width: 0;
+  }
+
+  .shots {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0.6rem;
+  }
+
+  .shots > *,
+  .shot {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .shot-stack {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 38rem;
+    padding: 1.1rem 1.3rem 1.5rem;
+    cursor: pointer;
+  }
+
+  .shot-stack:focus-visible {
+    outline: 2px dashed #1b1f3b;
+    outline-offset: 2px;
+  }
+
+  /* Semua kartu menumpuk di sel grid yang sama */
+  .shot {
+    grid-area: 1 / 1;
+    transition: rotate 0.3s ease, translate 0.3s ease;
+  }
+
+  /* Lapisan dari atas: lurus, miring kiri, miring kanan, sisanya di belakang */
+  .shot:nth-last-child(2) {
+    rotate: -5deg;
+    translate: -0.9rem 0.5rem;
+  }
+
+  .shot:nth-last-child(3) {
+    rotate: 5deg;
+    translate: 0.9rem 0.9rem;
+  }
+
+  .shot:nth-last-child(n + 4) {
+    rotate: -2deg;
+    translate: 0 1.2rem;
+  }
+
+  .shot__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 3px;
+  }
+
+  .shots__info {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    text-align: center;
+  }
+
+  .shots__count {
+    padding: 0 0.5rem;
+    border: 2px solid #1b1f3b;
+    background: #fff3b0;
+    font-family: var(--os-font);
+  }
+
+  .shots__hint {
+    color: #5b6078;
+    font-size: 0.75rem;
+  }
+
+  .shots__stack-list {
+    justify-content: center;
+  }
+
+  /* ---------- Contact ---------- */
+  /* HP di kolom kiri setinggi kartu, sedikit menumpuk ke kartu */
+  .contact {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 30rem);
+    justify-content: center;
+    align-items: stretch;
+  }
+
+  /* Wadah HP ikut tinggi kartu (stretch), gambar mengisi wadah tanpa gepeng */
+  .contact__phone {
+    position: relative;
+    z-index: 2;
+    margin-right: -3.5rem;
+  }
+
+  .contact__phone :global(img) {
+    position: absolute;
+    inset: -0.5rem 0;
+    width: 100%;
+    height: calc(100% + 1rem);
+    object-fit: contain;
+    rotate: -6deg;
+    filter: drop-shadow(4px 6px 0 rgb(27 31 59 / 0.25));
+  }
+
+  .contact__card {
+    padding: 1.25rem 1.4rem 1.25rem 3.5rem;
+  }
+
+  .contact__title {
+    margin-bottom: 0.5rem;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+  }
+
+  .contact__intro {
+    font-size: 0.95rem;
+  }
+
+  .contact__email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .contact__email a {
+    color: #1b1f3b;
+    font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+  }
+
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  /* Logo sosial media dalam kotak timbul, seperti ikon toolkit */
+  .social {
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    font-family: var(--os-font);
+    font-size: 0.8rem;
+    transition: translate 0.15s ease;
+  }
+
+  .social__logo {
+    --logo-size: 1.7rem;
+    display: grid;
+    place-items: center;
+    width: 3.3rem;
+    height: 3.3rem;
+    border: 2px solid;
+    border-color: var(--os-light) var(--os-dark) var(--os-dark) var(--os-light);
+    background: #ffffff;
+    box-shadow: 2px 2px 0 #1b1f3b;
+  }
+
+  .social__linkedin {
+    display: grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 4px;
+    background: #0a66c2;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .social:hover,
+  .social:focus-visible {
+    translate: 0 -3px;
+    outline: none;
+  }
+
+  .social:focus-visible .social__logo {
+    outline: 2px dashed #1b1f3b;
+    outline-offset: 2px;
+  }
+
+  /* ---------- HP ---------- */
+  @media (max-width: 767px) {
+    .cover,
+    .about,
+    .case,
+    .case--flip,
+    .contact,
+    .skills,
+    .skill-row {
+      grid-template-columns: 1fr;
+    }
+
+    .cover__photo {
+      max-height: 15rem;
+    }
+
+    .cover__title {
+      font-size: 2.3rem;
+    }
+
+    .cover__text {
+      justify-items: center;
+      text-align: center;
+    }
+
+    .case--flip .shots,
+    .shots {
+      order: -1;
+    }
+
+    .contact__phone {
+      justify-self: center;
+      width: 9rem;
+      height: 9rem;
+      margin: 0 0 -2rem;
+    }
+
+    .contact__card {
+      padding-left: 1.4rem;
+    }
+
+    .about {
+      grid-template-areas:
+        "title"
+        "photo"
+        "cards"
+        "extra";
+    }
+
+    .about__photo {
+      justify-self: center;
+      width: 17rem;
+      max-width: 100%;
+      height: 18rem;
+      margin: 2.6rem 0 1.2rem;
+    }
+
+    .certs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cert__image {
+      height: 13rem;
+    }
+
+    /* Journey di HP: semua tersusun ke bawah */
+    .journey-map,
+    .jd {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-template-areas: none;
+      height: auto;
+    }
+
+    .journey-map > *,
+    .jd > * {
+      grid-area: auto;
+    }
+
+    .jd .jd__photos {
+      height: 18rem;
+      margin-top: 2.5rem;
+    }
+
+    .jd .jd__title,
+    .certs__title .slide-title {
+      font-size: 1.6rem;
+    }
+
+    .jd__logo {
+      right: 0;
+      top: -1.6rem;
+      height: 5rem;
+    }
+
+    .jd__logo--wide {
+      top: auto;
+      left: 0;
+      right: auto;
+      height: auto;
+      width: 9rem;
+    }
+
+    /* Foto kedua tidak boleh menonjol keluar layar */
+    .jd--hero .jd__frame:nth-child(2) {
+      right: 0.5rem;
+      width: 30%;
+    }
+
+    .jd--hero-flip .jd__frame:nth-child(2) {
+      right: auto;
+      left: 0.5rem;
+    }
+
+    .journey-group__list li {
+      flex: none;
+      height: 13rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sparkle,
+    .jd__logo {
+      animation: none;
+    }
+
+    .project-pick,
+    .social,
+    .shot {
+      transition: none;
+    }
+  }
+</style>

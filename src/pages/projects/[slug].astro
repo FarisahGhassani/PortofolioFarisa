@@ -1,0 +1,23 @@
+---
+// Halaman /projects/<slug>: pengalaman yang sama dengan halaman utama,
+// tapi langsung masuk ke komputer dengan project itu terpilih.
+// Jadi link project bisa dibagikan.
+import PortfolioExperience from '../../components/PortfolioExperience.astro';
+import { projects } from '../../data/projects';
+import type { Project } from '../../data/types';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+---
+
+<BaseLayout title={`${project.title} | Farisa's Portfolio`} description={project.summary}>
+  <PortfolioExperience initialProjectSlug={project.slug} />
+</BaseLayout>

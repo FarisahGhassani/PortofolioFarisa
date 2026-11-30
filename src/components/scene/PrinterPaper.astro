@@ -1,0 +1,64 @@
+---
+// PrinterPaper = kertas CV yang keluar dari slot printer (hanya tampilan).
+// Awalnya tersembunyi di dalam printer; src/scripts/printer.ts yang menggerakkannya.
+// Setelah kertas keluar, lembar CV lengkap muncul (ResumePrintout.astro).
+import { profile } from '../../data/profile';
+import { scenePoints, toPositionStyle } from './scene-layout';
+---
+
+<div class="printer-slot" style={toPositionStyle(scenePoints.printerSlot)} aria-hidden="true">
+  <div class="printer-paper" data-printer-paper>
+    <span class="printer-paper__title">RESUME</span>
+    <span class="printer-paper__name">{profile.fullName}</span>
+    <span class="printer-paper__role">{profile.role}</span>
+    <span class="printer-paper__lines"></span>
+  </div>
+</div>
+
+<style>
+  /* Wadah yang memotong kertas, supaya kertas terlihat "keluar" dari slot */
+  .printer-slot {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .printer-paper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35cqw;
+    width: 88%;
+    height: 92%;
+    margin-inline: auto;
+    padding: 0.9cqw;
+    background: #fffefb;
+    color: #1e2235;
+    box-shadow: 0 0.4cqw 1cqw rgb(0 0 0 / 0.2);
+    /* Mulai tersembunyi di dalam printer */
+    transform: translateY(-100%);
+  }
+
+  .printer-paper__title {
+    font-size: 1.2cqw;
+    font-weight: 700;
+    color: #1f4fbf;
+    letter-spacing: 0.08em;
+  }
+
+  .printer-paper__name {
+    font-size: 0.8cqw;
+    font-weight: 700;
+  }
+
+  .printer-paper__role {
+    font-size: 0.55cqw;
+    opacity: 0.7;
+  }
+
+  /* Garis-garis abu sebagai "isi" CV */
+  .printer-paper__lines {
+    flex: 1;
+    background: repeating-linear-gradient(to bottom, #e3e6ee 0 0.25cqw, transparent 0.25cqw 0.75cqw);
+  }
+</style>

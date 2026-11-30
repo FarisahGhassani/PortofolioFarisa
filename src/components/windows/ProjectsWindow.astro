@@ -1,0 +1,465 @@
+---
+// Jendela "My Projects" = fokus utama di dalam komputer.
+// Alurnya seperti file explorer: list project → klik → detail → Back → list.
+// Perpindahan list & detail diatur oleh src/scripts/project-viewer.ts.
+// Efek kedip & noise CRT mati selama jendela ini paling depan (lihat window-manager.ts).
+import { Image } from 'astro:assets';
+import { projects } from '../../data/projects';
+import OsWindow from '../desktop/OsWindow.astro';
+
+const imageSizes = '(max-width: 767px) 95vw, 52rem';
+---
+
+<!-- Ukuran besar sengaja: OsWindow membatasinya supaya pas memenuhi layar monitor -->
+<OsWindow id="projects" title="My Projects" icon="projects" width="120rem" height="120rem" flush>
+  <div class="project-viewer" data-project-viewer>
+    <div class="project-toolbar">
+      <button type="button" class="os-raised os-button" data-project-back disabled>← Back</button>
+      <span class="project-toolbar__label" aria-hidden="true">Address</span>
+      <p class="project-toolbar__path os-sunken" data-project-path>C:\My Projects</p>
+    </div>
+
+    <!-- Tampilan 1: list project -->
+    <div class="project-viewer__panel os-sunken" data-project-list>
+      <p class="project-list__count">{projects.length} projects. Pick one to see the details.</p>
+      <ul class="project-list">
+        {projects.map((project) => (
+          <li>
+            <button type="button" class="project-row" data-project-select={project.slug}>
+              <Image src={project.thumbnail} alt="" class="project-row__thumb" width={352} height={220} />
+              <span class="project-row__text">
+                <span class="project-row__title">{project.title}</span>
+                <span class="project-row__meta">{project.category}, {project.year}</span>
+                <span class="project-row__summary">{project.summary}</span>
+              </span>
+              <span class="project-row__open" aria-hidden="true">Open →</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- Tampilan 2: detail project yang dipilih -->
+    <div class="project-viewer__panel os-sunken" data-project-detail-area tabindex="-1" hidden>
+      {projects.map((project) => {
+        // Screenshot pertama jadi cover di atas, sisanya masuk bagian Screenshots
+        const [cover, ...moreShots] = project.screenshots ?? [];
+        const coverImage = cover?.image ?? project.thumbnail;
+        const [overviewLead, ...overviewRest] = project.description;
+
+        return (
+          <article class="project-detail" data-project-detail={project.slug} data-project-title={project.title} hidden>
+            <figure class="project-shot os-raised">
+              <Image
+                src={coverImage}
+                alt={cover?.caption ?? `Screenshot of ${project.title}`}
+                class="project-shot__image"
+                widths={[640, coverImage.width]}
+                sizes={imageSizes}
+                quality={90}
+              />
+              {cover && <figcaption class="project-shot__caption">{cover.caption}</figcaption>}
+            </figure>
+
+            <header class="project-detail__header">
+              <p class="project-detail__eyebrow">{project.category}, {project.year}</p>
+              <h3 class="project-detail__title">{project.title}</h3>
+              <p class="project-detail__summary">{project.summary}</p>
+            </header>
+
+            <dl class="project-facts os-sunken">
+              <div><dt>Role</dt><dd>{project.role}</dd></div>
+              <div><dt>Work</dt><dd>{project.work}</dd></div>
+              <div><dt>Stack</dt><dd>{project.techStack.join(', ')}</dd></div>
+            </dl>
+
+            {(project.demoNote || project.links.demo || project.links.github) && (
+              <div class="project-detail__actions">
+                {project.links.demo && <a class="os-raised os-button" href={project.links.demo} target="_blank" rel="noopener">Live demo ↗</a>}
+                {project.links.github && <a class="os-raised os-button" href={project.links.github} target="_blank" rel="noopener">GitHub ↗</a>}
+                {project.demoNote && <p class="project-detail__note">{project.demoNote}</p>}
+              </div>
+            )}
+
+            <section class="project-section">
+              <h4 class="project-section__title">Overview</h4>
+              <p class="project-section__lead">{overviewLead}</p>
+              {overviewRest.map((paragraph) => <p>{paragraph}</p>)}
+            </section>
+
+            <section class="project-section">
+              <h4 class="project-section__title">My role</h4>
+              <p>{project.myPart}</p>
+            </section>
+
+            {project.techUse && (
+              <section class="project-section">
+                <h4 class="project-section__title">How it's built</h4>
+                <dl class="project-grid">
+                  {project.techStack.map((tech) => (
+                    <div><dt>{tech}</dt><dd>{project.techUse?.[tech]}</dd></div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {project.process && (
+              <section class="project-section">
+                <h4 class="project-section__title">Process</h4>
+                <ol class="project-grid project-grid--numbered">
+                  {project.process.map((point) => <li><strong>{point.title}</strong><p>{point.text}</p></li>)}
+                </ol>
+              </section>
+            )}
+
+            {project.features && (
+              <section class="project-section">
+                <h4 class="project-section__title">Features</h4>
+                <ol class="project-grid project-grid--numbered">
+                  {project.features.map((point) => <li><strong>{point.title}</strong><p>{point.text}</p></li>)}
+                </ol>
+              </section>
+            )}
+
+            {project.result && (
+              <section class="project-section">
+                <h4 class="project-section__title">Result</h4>
+                <p>{project.result}</p>
+              </section>
+            )}
+
+            {project.links.video && (
+              <section class="project-section">
+                <h4 class="project-section__title">Demo video</h4>
+                <div class="aspect-video">
+                  <iframe class="h-full w-full" src={project.links.video} title={`${project.title} demo video`} loading="lazy" allowfullscreen></iframe>
+                </div>
+              </section>
+            )}
+
+            {moreShots.length > 0 && (
+              <section class="project-section">
+                <h4 class="project-section__title">Screenshots</h4>
+                {moreShots.map((shot) => (
+                  <figure class="project-shot os-raised">
+                    <Image
+                      src={shot.image}
+                      alt={shot.caption}
+                      class="project-shot__image"
+                      widths={[640, shot.image.width]}
+                      sizes={imageSizes}
+                      quality={90}
+                    />
+                    <figcaption class="project-shot__caption">{shot.caption}</figcaption>
+                  </figure>
+                ))}
+              </section>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</OsWindow>
+
+<style>
+  .project-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* ---------- Toolbar: Back + alamat folder ---------- */
+  .project-toolbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.15rem 0.2rem;
+    font-size: 0.9rem;
+  }
+
+  .project-toolbar [data-project-back]:disabled {
+    color: var(--os-shadow);
+    text-shadow: 1px 1px 0 var(--os-light);
+    cursor: default;
+  }
+
+  .project-toolbar__path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.1rem 0.45rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- Panel isi (list / detail) ---------- */
+  .project-viewer__panel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(0.75rem, 2.5%, 1.5rem);
+    font-size: 1.05rem;
+    line-height: 1.55;
+    outline: none;
+  }
+
+  /* ---------- List project ---------- */
+  .project-list__count {
+    max-width: 56rem;
+    margin: 0 auto 0.6rem;
+    color: #555555;
+    font-size: 0.9rem;
+  }
+
+  .project-list {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  .project-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid transparent;
+    color: var(--os-text);
+    text-align: left;
+    outline: none;
+  }
+
+  .project-row:hover,
+  .project-row:focus-visible {
+    background: var(--os-select);
+    color: #ffffff;
+    outline: 1px dotted #ffffff;
+    outline-offset: -3px;
+  }
+
+  .project-row__thumb {
+    flex: none;
+    width: 9.5rem;
+    height: 5.9rem;
+    object-fit: cover;
+    object-position: top;
+    border: 2px solid;
+    border-color: var(--os-shadow) var(--os-light) var(--os-light) var(--os-shadow);
+  }
+
+  .project-row__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .project-row__title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .project-row__meta {
+    color: var(--os-blue);
+    font-size: 0.85rem;
+  }
+
+  .project-row__summary {
+    margin-top: 0.2rem;
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+
+  .project-row:hover .project-row__meta,
+  .project-row:focus-visible .project-row__meta {
+    color: #bfe8ff;
+  }
+
+  .project-row__open {
+    flex: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  /* ---------- Detail project ---------- */
+  .project-detail {
+    max-width: 52rem;
+    margin-inline: auto;
+    counter-reset: project-section;
+  }
+
+  .project-detail[hidden] {
+    display: none;
+  }
+
+  .project-shot {
+    padding: 3px;
+  }
+
+  .project-shot + .project-shot {
+    margin-top: 1.25rem;
+  }
+
+  .project-shot__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid;
+    border-color: var(--os-shadow) var(--os-light) var(--os-light) var(--os-shadow);
+  }
+
+  .project-shot__caption {
+    padding: 0.3rem 0.35rem 0.15rem;
+    color: #333333;
+    font-size: 0.85rem;
+  }
+
+  .project-detail__header {
+    margin-top: 1.25rem;
+  }
+
+  .project-detail__eyebrow {
+    color: var(--os-blue);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .project-detail__title {
+    margin-block: 0.1rem 0.4rem;
+    font-size: clamp(1.75rem, 4vw, 2.4rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .project-facts {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.9rem;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .project-facts > div {
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    gap: 0.5rem;
+  }
+
+  .project-facts dt {
+    color: #555555;
+  }
+
+  .project-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin-top: 0.9rem;
+  }
+
+  .project-detail__note {
+    color: #8a5a00;
+    font-size: 0.9rem;
+  }
+
+  /* ---------- Bagian isi, nomor otomatis 01, 02, dst. ---------- */
+  .project-section {
+    counter-increment: project-section;
+    margin-top: 1.5rem;
+    padding-top: 0.9rem;
+    border-top: 2px groove #e8eaec;
+  }
+
+  .project-section__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-bottom: 0.45rem;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+
+  .project-section__title::before {
+    content: counter(project-section, decimal-leading-zero);
+    color: var(--os-blue);
+    font-size: 0.9rem;
+  }
+
+  .project-section__lead {
+    font-weight: 600;
+  }
+
+  /* Jarak antarparagraf (misalnya di Overview) */
+  .project-section > p + p {
+    margin-top: 0.7rem;
+  }
+
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem 2rem;
+    counter-reset: project-point;
+  }
+
+  .project-grid dt,
+  .project-grid strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  .project-grid dd,
+  .project-grid p {
+    color: #444444;
+    font-size: 0.95rem;
+  }
+
+  .project-grid--numbered li {
+    position: relative;
+    padding-left: 2rem;
+    counter-increment: project-point;
+  }
+
+  .project-grid--numbered li::before {
+    content: counter(project-point, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    color: var(--os-blue);
+    font-size: 0.9rem;
+    line-height: 1.75;
+  }
+
+  @media (max-width: 767px) {
+    .project-toolbar__label {
+      display: none;
+    }
+
+    .project-row {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .project-row__thumb {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    .project-row__text {
+      flex-basis: 100%;
+    }
+
+    .project-row__open {
+      display: none;
+    }
+
+    .project-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
